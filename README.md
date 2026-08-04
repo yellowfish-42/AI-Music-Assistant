@@ -27,17 +27,23 @@ AI 音乐助手让你不只是"觉得一首歌好听"，而是真正理解它为
 
 > 💡 Agent 在系统提示词中被严格约束为必须通过工具搜索真实曲库，而非依赖大模型自身的训练记忆推荐歌曲，从而杜绝了"幻觉推荐"的问题。
 
-<img src="images/AI音乐助手首页.png" alt="AI音乐助手首页" width="800"/>
+<p align="center">
+  <img src="images/AI音乐助手首页.png" alt="AI音乐助手首页" width="800"/>
+</p>
 
-*图 8 · AI 音乐助手首页*
+<p align="center"><em>图 1 · AI 音乐助手首页</em></p>
 
-<img src="images/向AI音乐助手询问.png" alt="向音乐助手询问" width="800"/>
+<p align="center">
+  <img src="images/向AI音乐助手询问.png" alt="向音乐助手询问" width="800"/>
+</p>
 
-*图 9 · 向音乐助手询问*
+<p align="center"><em>图 2 · 向音乐助手询问</em></p>
 
-<img src="images/音乐助手对问题的回答.png" alt="音乐助手对问题的回答" width="800"/>
+<p align="center">
+  <img src="images/音乐助手对问题的回答.png" alt="音乐助手对问题的回答" width="800"/>
+</p>
 
-*图 10 · 音乐助手对问题的回答*
+<p align="center"><em>图 3 · 音乐助手对问题的回答</em></p>
 
 ### 🔬 音乐特征深度分析
 
@@ -47,19 +53,25 @@ AI 音乐助手让你不只是"觉得一首歌好听"，而是真正理解它为
 - **多维特征雷达图**：将舞蹈性、能量、情绪效价等 9 个音频维度绘制为雷达图，并与数据集中位数形成对比叠层
 - **特征拆解卡片**：9 个音频维度各自对应一张解释卡片，标注具体数值与含义说明，异常偏离中位数的特征自动高亮为绿色
 
-<img src="images/音乐特征可视化页.png" alt="音乐特征可视化页" width="800"/>
+<p align="center">
+  <img src="images/音乐特征可视化页.png" alt="音乐特征可视化页" width="800"/>
+</p>
 
-*图 11 · 音乐特征可视化页*
+<p align="center"><em>图 4 · 音乐特征可视化页</em></p>
 
-<img src="images/音乐特征拆解图.png" alt="音乐特征拆解图" width="800"/>
+<p align="center">
+  <img src="images/音乐特征拆解图.png" alt="音乐特征拆解图" width="800"/>
+</p>
 
-*图 12 · 音乐特征拆解图*
+<p align="center"><em>图 5 · 音乐特征拆解图</em></p>
 
 随后，Agent 会根据当前歌曲的完整特征数据，调用大语言模型生成三段自然语言解读——第一段概述该歌曲的整体听感画像，第二段逐项分析各特征对流行度的正负向影响，第三段总结该歌曲在市场中的定位与受众偏好——从而使用户不仅看到数据，更理解数据背后的含义。
 
-<img src="images/AI对音乐的分析.png" alt="AI对音乐的分析" width="800"/>
+<p align="center">
+  <img src="images/AI对音乐的分析.png" alt="AI对音乐的分析" width="800"/>
+</p>
 
-*图 13 · AI 对音乐的分析*
+<p align="center"><em>图 6 · AI 对音乐的分析</em></p>
 
 ### 📐 遗传算法参数优化
 
@@ -67,13 +79,17 @@ AI 音乐助手让你不只是"觉得一首歌好听"，而是真正理解它为
 
 遗传算法的适应度函数由训练好的 XGBoost 回归模型担任，每一代种群个体的流行度预测值即为适应度得分。搜索完成后，系统返回优化前后的特征对比、流行度变化量以及关键调整项的具体变化幅度，帮助用户理解"如果要让这首歌更受欢迎，应该往什么方向调整哪些参数"。
 
-<img src="images/音乐优化页.png" alt="音乐优化页" width="800"/>
+<p align="center">
+  <img src="images/音乐优化页.png" alt="音乐优化页" width="800"/>
+</p>
 
-*图 14 · 音乐优化页*
+<p align="center"><em>图 7 · 音乐优化页</em></p>
 
-<img src="images/音乐优化结果与AI解读.png" alt="音乐优化结果与 AI 解读" width="800"/>
+<p align="center">
+  <img src="images/音乐优化结果与AI解读.png" alt="音乐优化结果与 AI 解读" width="800"/>
+</p>
 
-*图 15 · 音乐优化结果与 AI 解读*
+<p align="center"><em>图 8 · 音乐优化结果与 AI 解读</em></p>
 
 ### 💬 AI 对话助手
 
@@ -84,9 +100,11 @@ AI 音乐助手让你不只是"觉得一首歌好听"，而是真正理解它为
 
 两种模式的切换由前后端协同控制，主对话模式的 Agent 拥有全部四件工具，侧边栏模式则挂载一个精简版 Agent，确保在不同场景下既能满足需求又不引入不必要的工具调用开销。
 
-<img src="images/侧边栏AI的使用展示.png" alt="侧边栏 AI 的使用展示" width="800"/>
+<p align="center">
+  <img src="images/侧边栏AI的使用展示.png" alt="侧边栏 AI 的使用展示" width="800"/>
+</p>
 
-*图 16 · 侧边栏 AI 的使用展示*
+<p align="center"><em>图 9 · 侧边栏 AI 的使用展示</em></p>
 
 ### 📱 全平台适配
 - 手机 / 平板 / 桌面完美响应式
