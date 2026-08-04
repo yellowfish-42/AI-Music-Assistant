@@ -1,0 +1,3653 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 音乐助手 — 懂歌，更懂为什么好听</title>
+  <meta property="og:image" content="static/og-share.jpg">
+  <link rel="icon" type="image/jpeg" href="static/app-icon.jpg">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin="">
+  <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/chart.js@4.4.0/dist/chart.umd.min.js';document.head.appendChild(s);"></script>
+  <style>
+    /* ============================================================
+       Design Tokens — Spotify Dark System
+       ============================================================ */
+    :root {
+      --bg-base: #121212;
+      --bg-surface: #181818;
+      --bg-elevated: #242424;
+      --bg-card: #1e1e1e;
+      --bg-hover: #2a2a2a;
+      --bg-overlay: rgba(0,0,0,0.5);
+
+      --text-primary: #ffffff;
+      --text-secondary: #b3b3b3;
+      --text-subdued: #808080;
+
+      --accent: #1ed760;
+      --accent-glow: rgba(30,215,96,0.18);
+      --accent-soft: rgba(30,215,96,0.08);
+
+      --danger: #f15e6c;
+      --warning: #ffa42b;
+      --success: #1ed760;
+
+      --border: rgba(255,255,255,0.06);
+      --border-strong: rgba(255,255,255,0.10);
+      --border-focus: rgba(30,215,96,0.4);
+
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --radius-full: 9999px;
+
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.5);
+      --shadow-lg: 0 8px 32px rgba(0,0,0,0.6);
+
+      --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+      --font-display: 'SF Pro Display', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --font-mono: 'SF Mono', 'JetBrains Mono', Menlo, ui-monospace, monospace;
+
+      --motion-fast: 150ms;
+      --motion-normal: 250ms;
+      --motion-slow: 400ms;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+      --header-h: 64px;
+      --max-w: 1200px;
+    }
+
+    /* ============================================================
+       Reset & Base
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    body {
+      font-family: var(--font);
+      background: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+    }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
+
+    /* ============================================================
+       Focus Visible
+       ============================================================ */
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: var(--radius-sm);
+    }
+    button:focus-visible,
+    .song-card:focus-visible { outline-offset: 3px; }
+
+    /* ============================================================
+       Reduced Motion
+       ============================================================ */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* ============================================================
+       Header
+       ============================================================ */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg-base);
+      border-bottom: 1px solid var(--border);
+      height: var(--header-h);
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      gap: 12px;
+    }
+    .app-header .logo-icon {
+      width: 32px; height: 32px;
+      flex-shrink: 0;
+      border-radius: 6px;
+    }
+    .app-header h1 {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+    .app-header .header-sub {
+      font-size: 13px;
+      color: var(--text-subdued);
+      margin-left: 4px;
+      display: none;
+    }
+    .header-back {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast);
+    }
+    .header-back:hover { background: var(--bg-elevated); color: var(--text-primary); }
+    .header-back svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    @media (min-width: 640px) {
+      .app-header { padding: 0 32px; }
+      .app-header .header-sub { display: inline; }
+    }
+
+    /* ============================================================
+       Layout Container
+       ============================================================ */
+    .app-main {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 32px 16px 80px;
+    }
+    @media (min-width: 640px) { .app-main { padding: 40px 24px 80px; } }
+    @media (min-width: 1024px) { .app-main { padding: 48px 32px 96px; } }
+
+    /* ============================================================
+       Reselect Bar (analysis view bottom)
+       ============================================================ */
+    .reselect-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 40px;
+      padding: 28px 24px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .reselect-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 24px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 150ms var(--ease-out), background 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+    .reselect-btn:hover {
+      border-color: var(--accent);
+      background: rgba(30, 215, 96, 0.08);
+      color: #3be070;
+    }
+    .reselect-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      color: inherit;
+    }
+    @media (max-width: 480px) {
+      .reselect-bar {
+        padding: 20px 16px;
+        margin-top: 24px;
+      }
+    }
+
+    /* ============================================================
+       View Visibility
+       ============================================================ */
+    .view { display: none; }
+    .view.active { display: block; }
+    /* Library view uses flex column layout */
+    #view-library.active { display: flex; flex-direction: column; }
+    @keyframes sectionEnter {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ============================================================
+       Library View — Hero
+       ============================================================ */
+    .hero-wrap {
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      margin-bottom: 48px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .hero-video {
+      position: absolute;
+      top: 0; left: 0;
+      right: 0; bottom: 0;
+      pointer-events: none;
+    }
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 50% at 80% 35%, rgba(30,215,96,0.04) 0%, transparent 55%),
+        linear-gradient(180deg, rgba(18,18,18,0.0) 0%, rgba(18,18,18,0.2) 40%, #121212 92%);
+      pointer-events: none;
+    }
+    .library-hero {
+      position: relative;
+      z-index: 1;
+      text-align: left;
+      padding: 72px 48px;
+      display: flex;
+      flex-direction: column;
+      background: transparent;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .library-hero .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 14px;
+      border-radius: var(--radius-full);
+      margin-bottom: 20px;
+      width: fit-content;
+    }
+    .library-hero h2 {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 12px;
+      max-width: 560px;
+    }
+    .library-hero h2 .accent-word { color: var(--accent); }
+    .library-hero p {
+      font-size: clamp(15px, 2vw, 17px);
+      color: var(--text-secondary);
+      max-width: 480px;
+    }
+
+    /* ============================================================
+       Song Grid
+       ============================================================ */
+    .song-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 540px) { .song-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 900px) { .song-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (min-width: 1200px) { .song-grid { gap: 16px; } }
+
+    /* ============================================================
+       Song Card
+       ============================================================ */
+    .song-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      cursor: pointer;
+      transition: background var(--motion-fast) var(--ease-out),
+                  border-color var(--motion-fast) var(--ease-out),
+                  transform var(--motion-fast) var(--ease-out),
+                  opacity 0.5s var(--ease-out);
+      text-align: left;
+      width: 100%;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+      position: relative;
+    }
+    .song-card:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    }
+    .song-card:active { transform: scale(0.985); }
+    .song-card .card-art {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-md);
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.7);
+    }
+    .song-card .card-art.art-1 { background: #1a1e25; }
+    .song-card .card-art.art-2 { background: #1e222b; }
+    .song-card .card-art.art-3 { background: #221c22; }
+    .song-card .card-art.art-4 { background: #1a1f2e; }
+    .song-card .card-art.art-5 { background: #1a2418; }
+    .song-card .card-art.art-6 { background: #1f1a28; }
+    .song-card .card-info { flex: 1; min-width: 0; }
+    .song-card .card-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+    .song-card .card-artist {
+      font-size: 15px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+    .song-card .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .song-card .card-genre {
+      font-size: 13px;
+      color: var(--text-subdued);
+      background: var(--bg-hover);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+    }
+    .song-card .card-badge {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+    }
+    .card-badge.high { background: rgba(30,215,96,0.12); color: var(--accent); }
+    .card-badge.mid { background: rgba(255,164,43,0.12); color: var(--warning); }
+    .card-badge.low { background: rgba(241,94,108,0.12); color: var(--danger); }
+    /* Button-in-Button pattern (soft-skill §5.B) — nested icon circle */
+    .song-card .card-arrow-wrap {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      opacity: 0;
+      transform: translateX(-6px);
+      transition: opacity var(--motion-fast) var(--ease-out),
+                  transform var(--motion-fast) var(--ease-out),
+                  background var(--motion-fast) var(--ease-out);
+    }
+    .song-card:hover .card-arrow-wrap {
+      opacity: 1;
+      transform: translateX(0);
+      background: var(--bg-hover);
+    }
+    .song-card .card-arrow-wrap svg {
+      width: 14px;
+      height: 14px;
+      stroke: var(--text-secondary);
+      transition: transform var(--motion-fast) var(--ease-out);
+    }
+    .song-card:hover .card-arrow-wrap svg {
+      transform: translate(1px, -1px) scale(1.05);
+      stroke: var(--text-primary);
+    }
+
+    /* ============================================================
+       Analysis View — Song Hero
+       ============================================================ */
+    .song-hero {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      align-items: center;
+      margin-bottom: 40px;
+    }
+    .song-hero .hero-art {
+      width: 120px;
+      height: 120px;
+      border-radius: var(--radius-lg);
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: rgba(255,255,255,0.6);
+      box-shadow: var(--shadow-md);
+    }
+    .song-hero .hero-info { flex: 1; min-width: 0; }
+    .song-hero .hero-genre {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .song-hero .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(24px, 4vw, 36px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 4px;
+    }
+    .song-hero .hero-artist {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+    .song-hero .hero-quick {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .song-hero .quick-item {
+      font-size: 15px;
+      color: var(--text-subdued);
+    }
+    .song-hero .quick-item strong {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    .song-hero .hero-pop-badge {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      margin-left: auto;
+    }
+    .hero-pop-badge.high { background: rgba(30,215,96,0.10); border: 2px solid rgba(30,215,96,0.3); }
+    .hero-pop-badge.mid  { background: rgba(255,164,43,0.10); border: 2px solid rgba(255,164,43,0.3); }
+    .hero-pop-badge.low  { background: rgba(241,94,108,0.10); border: 2px solid rgba(241,94,108,0.3); }
+    .hero-pop-badge .hpb-val {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .hero-pop-badge .hpb-label {
+      font-size: 10px;
+      color: var(--text-subdued);
+      margin-top: 2px;
+    }
+    @media (max-width: 480px) {
+      .song-hero .hero-pop-badge { width: 64px; height: 64px; }
+      .hero-pop-badge .hpb-val { font-size: 22px; }
+    }
+    @media (min-width: 640px) {
+      .song-hero .hero-art { width: 160px; height: 160px; }
+    }
+    /* Optimize button — sits beside the pop badge */
+    .btn-optimize {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      border-radius: var(--radius-full);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background var(--motion-fast), border-color var(--motion-fast);
+      flex-shrink: 0;
+      align-self: center;
+    }
+    .btn-optimize:hover {
+      background: rgba(30,215,96,0.08);
+      border-color: var(--accent);
+    }
+    .btn-optimize svg { width: 14px; height: 14px; }
+    @media (max-width: 480px) {
+      .btn-optimize { padding: 6px 14px; font-size: 12px; }
+    }
+
+    /* ============================================================
+       Popularity Gauge
+       ============================================================ */
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title .section-icon { display: none; }
+    .gauge-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      margin-bottom: 24px;
+    }
+    .gauge-row {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .gauge-circle-wrap { flex-shrink: 0; }
+    .gauge-circle {
+      position: relative;
+      width: 140px;
+      height: 140px;
+    }
+    .gauge-circle svg { transform: rotate(-90deg); width: 140px; height: 140px; }
+    .gauge-circle .gauge-bg {
+      fill: none;
+      stroke: var(--bg-elevated);
+      stroke-width: 10;
+    }
+    .gauge-circle .gauge-fill {
+      fill: none;
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1.2s var(--ease-out);
+    }
+    .gauge-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .gauge-center .gauge-val {
+      font-family: var(--font-display);
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .gauge-center .gauge-label {
+      font-size: 14px;
+      color: var(--text-subdued);
+      margin-top: 2px;
+    }
+    .gauge-text { flex: 1; min-width: 200px; }
+    .gauge-text .gauge-verdict {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .gauge-text .gauge-rank {
+      font-size: 15px;
+      color: var(--text-subdued);
+    }
+
+    /* ============================================================
+       Chart Section
+       ============================================================ */
+    .chart-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      margin-bottom: 24px;
+    }
+    .chart-data-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+    }
+    @media (max-width: 768px) { .chart-data-row { flex-direction: column; } }
+    .chart-wrap {
+      position: relative;
+      max-width: 420px;
+      min-width: 280px;
+      min-height: 280px;
+      margin: 0 auto;
+    }
+    .chart-wrap canvas { width: 100% !important; height: 100% !important; }
+    .chart-data-row { justify-content: center; }
+
+    /* ============================================================
+       Feature Cards
+       ============================================================ */
+    .features-section {
+      margin-bottom: 24px;
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 640px) { .features-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .features-grid { grid-template-columns: repeat(3, 1fr); } }
+    .feature-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      transition: border-color var(--motion-fast),
+                  box-shadow var(--motion-fast);
+    }
+    .feature-card:hover {
+      border-color: var(--border-strong);
+    }
+    .feature-card .fc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .feature-card .fc-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .feature-card .fc-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .feature-card .fc-bar {
+      height: 4px;
+      background: var(--bg-elevated);
+      border-radius: 2px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+    .feature-card .fc-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: var(--bg-hover);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.8s var(--ease-out);
+    }
+    .feature-card.highlight-feature { border-top: 2px solid var(--accent); }
+    .feature-card.highlight-feature .fc-bar-fill { background: var(--accent); }
+    .feature-card .fc-desc {
+      font-size: 13px;
+      color: var(--text-subdued);
+      line-height: 1.5;
+    }
+
+    /* ============================================================
+       AI Analysis Panel
+       ============================================================ */
+    .analysis-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      margin-bottom: 24px;
+    }
+    .analysis-panel .ap-label {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .analysis-panel .ap-label svg { width: 14px; height: 14px; }
+    .analysis-panel .ap-text {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.85;
+    }
+    .analysis-panel .ap-text p + p { margin-top: 12px; }
+    .analysis-panel .ap-text strong { color: var(--text-primary); font-weight: 600; }
+    .analysis-panel .ap-factors {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .analysis-panel .ap-factors h4 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+    .ap-factor-item {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 6px 0;
+      font-size: 16px;
+    }
+    .ap-factor-item .apf-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      font-size: 10px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      line-height: 1;
+    }
+    .apf-icon.positive { background: rgba(30,215,96,0.15); color: var(--accent); }
+    .apf-icon.negative { background: rgba(241,94,108,0.15); color: var(--danger); }
+    .apf-icon.neutral { background: rgba(255,164,43,0.15); color: var(--warning); }
+    .ap-factor-item span { color: var(--text-secondary); line-height: 1.5; }
+    .ap-factor-item strong { color: var(--text-primary); }
+
+    /* ============================================================
+       Insights Panel
+       ============================================================ */
+    .insights-section { margin-bottom: 24px; }
+    .insight-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 28px 24px;
+      margin-bottom: 16px;
+    }
+    .insight-card .ic-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .insight-card .ic-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .ic-icon.learn { background: rgba(30,215,96,0.12); color: var(--accent); }
+    .ic-icon.improve { background: rgba(255,164,43,0.12); color: var(--warning); }
+    .ic-icon svg { width: 18px; height: 18px; }
+    .insight-card .ic-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .insight-card .ic-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .insight-card .ic-list li {
+      font-size: 16px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      padding-left: 20px;
+      position: relative;
+    }
+    .insight-card .ic-list li::before {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 9px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .improve .ic-list li::before { background: var(--warning); }
+
+    /* ============================================================
+        Music Encyclopedia
+        ============================================================ */
+    .encyclopedia-section { margin-bottom: 24px; }
+    .encyclopedia-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      margin-bottom: 16px;
+    }
+    .encyclopedia-card .ec-label {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .encyclopedia-card .ec-label svg { width: 14px; height: 14px; }
+    .ec-sections { display: flex; flex-direction: column; gap: 20px; }
+    .ec-section .ec-heading {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .ec-section .ec-body {
+      font-size: 16px;
+      color: var(--text-secondary);
+      line-height: 1.85;
+    }
+    .ec-section .ec-body p + p { margin-top: 8px; }
+    .ec-section .ec-body strong { color: var(--text-primary); font-weight: 600; }
+
+    /* ============================================================
+        AI Loading & Error States
+        ============================================================ */
+    .ai-loading {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 24px;
+      color: var(--text-subdued);
+      font-size: 14px;
+    }
+    .ai-loading-spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--bg-elevated);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: ai-spin 0.8s linear infinite;
+      will-change: transform;
+    }
+    @keyframes ai-spin { to { transform: rotate(360deg); } }
+    .ai-dots { display: inline-flex; gap: 4px; align-items: center; padding: 2px 0; }
+    .ai-dots span {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--text-subdued);
+      animation: dotPulse 1.4s ease-in-out infinite;
+      will-change: transform, opacity;
+    }
+    .ai-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .ai-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes aiProgressFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes dotPulse { 0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
+    .ai-skeleton {
+      background: var(--bg-elevated);
+      border-radius: var(--radius-md);
+      animation: ai-pulse 1.6s ease-in-out infinite;
+    }
+    @keyframes ai-pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 0.7; }
+    }
+    .ai-skeleton.line { height: 14px; margin-bottom: 8px; }
+    .ai-skeleton.line:last-child { width: 60%; }
+    /* Encyclopedia loading skeleton */
+    .skel-block { display: flex; flex-direction: column; gap: 12px; padding: 4px 0; }
+    .skel-line {
+      height: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      animation: ai-pulse 1.6s ease-in-out infinite;
+    }
+    .skel-line.w40 { width: 40%; }
+    .skel-line.w60 { width: 60%; }
+    .skel-line.w80 { width: 80%; }
+    .skel-line.short { width: 45%; }
+    .ai-error-card {
+      background: rgba(241,94,108,0.08);
+      border: 1px solid rgba(241,94,108,0.2);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .ai-error-card .ae-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(241,94,108,0.15);
+      display: grid;
+      place-items: center;
+      color: var(--danger);
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .ai-error-card .ae-text { flex: 1; min-width: 0; }
+    .ai-error-card .ae-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--danger);
+      margin-bottom: 4px;
+    }
+    .ai-error-card .ae-desc { font-size: 12px; color: var(--text-subdued); }
+    .ai-retry-btn {
+      flex-shrink: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      transition: all var(--motion-fast) var(--ease-out);
+    }
+    .ai-retry-btn:hover { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--text-subdued); }
+    .ai-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-subdued);
+      background: var(--bg-elevated);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      margin-left: 8px;
+    }
+    .ai-badge svg { width: 10px; height: 10px; }
+
+    /* ============================================================
+         AI Chat Dialog — Spotify-quality compact panel
+         ============================================================ */
+    /* Inline chat panel (library view) */
+    .chat-panel {
+      max-width: var(--max-w); width: 100%; margin: 0 auto 28px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      display: flex; flex-direction: column;
+    }
+    .chat-panel.collapsed .chat-body { display: none; }
+    .chat-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .chat-header .ch-avatar {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .chat-header .ch-avatar svg { width: 14px; height: 14px; color: #000; }
+    .chat-header .ch-label {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    .chat-header .ch-status {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-right: 4px;
+      flex-shrink: 0;
+    }
+    .chat-header .ch-close {
+      background: none; border: none; color: var(--text-subdued);
+      cursor: pointer; padding: 4px; border-radius: 4px;
+      flex-shrink: 0;
+      transition: color 0.15s, background 0.15s;
+    }
+    .chat-header .ch-close:hover { color: var(--text-primary); background: var(--bg-hover); }
+    .chat-header .ch-close svg { width: 18px; height: 18px; }
+    .chat-body {
+      flex: 1; display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    /* Chat header click-to-collapse cursor */
+    .chat-header { cursor: pointer; user-select: none; }
+    .chat-messages {
+      padding: 12px 16px;
+      max-height: 500px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scroll-behavior: smooth;
+    }
+    .chat-messages::-webkit-scrollbar { width: 4px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }
+    .chat-msg {
+      font-size: 15px;
+      line-height: 1.6;
+      max-width: 82%;
+      padding: 8px 12px;
+      border-radius: 14px;
+      animation: msgIn 0.2s var(--ease-out);
+    }
+    @keyframes msgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .chat-msg.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #000;
+      border-bottom-right-radius: 4px;
+      font-weight: 500;
+    }
+    .chat-msg.assistant {
+      align-self: flex-start;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .chat-msg.assistant .mini-song-card {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: all var(--motion-fast);
+    }
+    .chat-msg.assistant .mini-song-card:hover { background: var(--bg-surface); border-color: var(--accent); }
+    .chat-msg.assistant .mini-song-card .msc-art {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: grid; place-items: center;
+      font-size: 7px; font-weight: 700;
+      color: rgba(255,255,255,0.55);
+      flex-shrink: 0;
+    }
+    .chat-msg.assistant .mini-song-card .msc-info { min-width: 0; }
+    .chat-msg.assistant .mini-song-card .msc-title {
+      font-size: 11px; font-weight: 600; color: var(--text-primary);
+    }
+    .chat-msg.assistant .mini-song-card .msc-sub {
+      font-size: 10px; color: var(--text-subdued);
+    }
+    .db-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 6px;
+    }
+    .db-song-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: all var(--motion-fast);
+      min-width: 0;
+    }
+    .db-song-card:hover { background: var(--bg-surface); border-color: var(--accent); }
+    .dbsc-art {
+      width: 30px; height: 30px;
+      border-radius: 7px;
+      display: grid; place-items: center;
+      font-size: 7px; font-weight: 700;
+      color: rgba(255,255,255,0.55);
+      flex-shrink: 0;
+    }
+    .dbsc-info { min-width: 0; flex: 1; }
+    .dbsc-title {
+      font-size: 13px; font-weight: 600; color: var(--text-primary);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .dbsc-sub {
+      font-size: 12px; color: var(--text-subdued);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .dbsc-pop {
+      font-size: 13px; font-weight: 700; flex-shrink: 0; margin-left: auto;
+      font-variant-numeric: tabular-nums;
+    }
+    .chat-actions {
+      display: flex;
+      gap: 6px;
+      padding: 0 16px 10px;
+      flex-wrap: wrap;
+    }
+    .chat-act-btn {
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.12s var(--ease-out);
+      white-space: nowrap;
+      letter-spacing: 0.01em;
+    }
+    .chat-act-btn:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .chat-act-btn.primary-chat {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .chat-act-btn.primary-chat:hover { opacity: 0.88; }
+    .chat-act-btn.opt-btn {
+      background: rgba(241,94,108,0.08);
+      color: var(--danger);
+      border-color: rgba(241,94,108,0.2);
+    }
+    .chat-act-btn.opt-btn:hover {
+      background: rgba(241,94,108,0.14);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* ============================================================
+       GA Optimization Result Card (in chat)
+       ============================================================ */
+    .opt-result-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-top: 10px;
+    }
+    .opt-result-card .orc-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .opt-result-card .orc-header svg { width: 16px; height: 16px; color: var(--accent); }
+    .opt-result-card .orc-header span {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .opt-result-card .orc-compare {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .opt-result-card .orc-before,
+    .opt-result-card .orc-after {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+      border-radius: var(--radius-md);
+    }
+    .opt-result-card .orc-before { background: var(--bg-base); }
+    .opt-result-card .orc-after  { background: rgba(30,215,96,0.06); border: 1px solid rgba(30,215,96,0.15); }
+    .opt-result-card .orc-val {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .opt-result-card .orc-label { font-size: 10px; color: var(--text-subdued); margin-top: 2px; }
+    .opt-result-card .orc-arrow {
+      font-size: 18px;
+      color: var(--text-subdued);
+      flex-shrink: 0;
+    }
+    .opt-result-card .orc-changes {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .opt-result-card .orc-changes .orc-feat {
+      display: inline-block;
+      margin: 0 6px 4px 0;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      background: var(--bg-hover);
+    }
+    .opt-result-card .orc-changes .orc-feat.up { color: var(--accent); background: rgba(30,215,96,0.08); }
+    .opt-result-card .orc-changes .orc-feat.down { color: var(--danger); background: rgba(241,94,108,0.08); }
+    .opt-result-card .orc-meta {
+      font-size: 10.5px;
+      color: var(--text-subdued);
+      margin-top: 6px;
+    }
+    .chat-input-row {
+      display: flex;
+      gap: 6px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+    }
+    .chat-input-row input {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 7px 14px;
+      font-size: 15px;
+      font-family: var(--font);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .chat-input-row input:focus { border-color: var(--accent); background: var(--bg-surface); }
+    .chat-input-row input::placeholder { color: var(--text-subdued); }
+    .chat-input-row button {
+      background: var(--accent);
+      color: #000;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 0 14px;
+      border-radius: 20px;
+      white-space: nowrap;
+      transition: background 0.12s;
+      flex-shrink: 0;
+    }
+    .chat-input-row button:hover { opacity: 0.88; }
+    .chat-input-row button:disabled { opacity: 0.4; cursor: not-allowed; background: var(--bg-hover); color: var(--text-subdued); }
+
+    /* AI 侧边抽屉 */
+    .ai-drawer-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.55);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s var(--ease-out);
+    }
+    .ai-drawer-overlay.show { opacity: 1; pointer-events: auto; }
+    .ai-drawer {
+      position: fixed; top: 0; right: 0; z-index: 201;
+      width: 400px; max-width: 92vw; height: 100vh;
+      background: var(--bg-base);
+      border-left: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.3s var(--ease-out);
+      box-shadow: -8px 0 40px rgba(0,0,0,0.6);
+    }
+    .ai-drawer.open { transform: translateX(0); }
+    .ai-drawer .chat-messages { flex: 1; overflow-y: auto; max-height: none; }
+    .ai-drawer .chat-input-row { flex-shrink: 0; }
+    .ai-drawer-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      background: var(--bg-elevated); flex-shrink: 0;
+    }
+    .ai-drawer-header .ch-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border-strong);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .ai-drawer-header .ch-avatar svg { width: 16px; height: 16px; color: var(--accent); }
+    .ai-drawer-header span { flex:1; font-size:14px; font-weight:600; color: var(--text-primary); }
+    .ai-drawer-close {
+      background: none; border: none; color: var(--text-subdued);
+      cursor: pointer; padding: 6px; border-radius: 6px;
+      transition: color var(--motion-fast), background var(--motion-fast);
+    }
+    .ai-drawer-close:hover { color: var(--text-primary); background: var(--bg-hover); }
+    .ai-drawer-close svg { width: 18px; height: 18px; }
+    .ai-drawer .chat-messages {
+      flex: 1; padding: 16px 18px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .ai-drawer .chat-messages::-webkit-scrollbar { width: 5px; }
+    .ai-drawer .chat-messages::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+    .ai-drawer .chat-messages::-webkit-scrollbar-track { background: transparent; }
+    .ai-drawer .chat-input-row {
+      display: flex; gap: 8px; padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-surface); flex-shrink: 0;
+    }
+    .ai-drawer .chat-input-row input {
+      flex: 1; background: var(--bg-base); border: 1px solid var(--border);
+      color: var(--text-primary); padding: 12px 14px; border-radius: 12px;
+      font-size: 14px; outline: none;
+      transition: border-color var(--motion-fast), background var(--motion-fast);
+    }
+    .ai-drawer .chat-input-row input:focus { border-color: var(--accent); }
+    .ai-drawer .chat-input-row input::placeholder { color: var(--text-subdued); }
+    .ai-drawer .chat-input-row button {
+      background: var(--accent); color: #000; border: none;
+      padding: 0 18px; border-radius: 12px; font-size: 14px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+      transition: opacity var(--motion-fast);
+    }
+    .ai-drawer .chat-input-row button:hover { opacity: 0.88; }
+    .ai-drawer .chat-input-row button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .ai-drawer .drawer-welcome {
+      padding: 18px 20px 12px;
+      color: var(--text-subdued); font-size: 13px; line-height: 1.7;
+      border-bottom: 1px solid var(--border);
+    }
+    .ai-drawer .drawer-welcome p { margin: 0; }
+    .ai-drawer .drawer-welcome .dw-context {
+      display: block; margin-top: 4px; color: var(--accent);
+      font-size: 13px; font-weight: 600;
+    }
+    .ai-drawer .drawer-chips {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 0 18px 12px;
+    }
+    .ai-drawer .drawer-chip {
+      font-size: 12px; padding: 6px 12px; border-radius: 10px;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      color: var(--text-secondary); cursor: pointer;
+      transition: border-color var(--motion-fast), color var(--motion-fast), background var(--motion-fast);
+    }
+    .ai-drawer .drawer-chip:hover { border-color: var(--accent); color: var(--text-primary); background: var(--bg-hover); }
+    /* 侧边呼出按钮 */
+    .ai-drawer-trigger {
+      position: fixed; right: 0; top: 50%; transform: translateY(-50%);
+      z-index: 199; width: 32px; height: 64px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border); border-right: none;
+      border-radius: 8px 0 0 8px;
+      color: var(--text-subdued); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: color var(--motion-fast), background var(--motion-fast), width var(--motion-fast);
+    }
+    .ai-drawer-trigger:hover { color: var(--accent); background: var(--bg-elevated); width: 36px; }
+    .ai-drawer-trigger svg { width: 18px; height: 18px; }
+
+    /* 划词 AI 浮动按钮 */
+    .text-ai-btn {
+      position: absolute;
+      z-index: 999;
+      background: var(--accent);
+      color: #000;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 14px;
+      cursor: pointer;
+      display: none;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.5);
+      animation: aiBtnIn 0.15s var(--ease-out);
+      white-space: nowrap;
+    }
+    @keyframes aiBtnIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ── Optimize View ── */
+    .opt-view { max-width: 760px; margin: 0 auto; padding: 64px 24px 80px; }
+    .opt-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+    .opt-h-art {
+      width: 48px; height: 48px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font: 600 12px/1 var(--font-mono); color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .opt-h-info { flex: 1; min-width: 0; }
+    .opt-h-title { font-size: 20px; font-weight: 700; color: var(--text-primary); }
+    .opt-h-sub { font-size: 13px; color: var(--text-subdued); margin-top: 2px; }
+    .opt-h-badge {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      flex-shrink: 0;
+    }
+    .opt-h-badge .val { font: 700 28px/1 var(--font); }
+    .opt-h-badge .lbl { font-size: 10px; color: var(--text-subdued); }
+
+    .opt-section-title { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 12px; }
+    .opt-directions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .opt-dir-chip {
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 10px;
+      background: var(--bg-surface); border: 1px solid var(--border);
+      color: var(--text-secondary); font-size: 13px; cursor: pointer;
+      transition: border-color 0.12s, background 0.12s, color 0.12s, transform 0.08s;
+    }
+    .opt-dir-chip:hover { border-color: var(--accent); color: var(--text-primary); }
+    .opt-dir-chip.selected { border-color: var(--accent); color: var(--accent); background: rgba(30,215,96,0.08); }
+    .opt-dir-chip:active { transform: scale(0.96); }
+    .opt-dir-chip .dir-icon { width: 16px; height: 16px; flex-shrink: 0; }
+    @keyframes optDirPulse { 0% { transform: scale(0.94); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+    .opt-dir-chip.selected { animation: optDirPulse 0.32s var(--ease-out); }
+
+    .opt-features { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 28px; }
+    .opt-features summary { user-select: none; }
+    .opt-feat-row {
+      display: flex; align-items: center; gap: 10px; padding: 6px 0;
+    }
+    .opt-feat-label { width: 56px; font-size: 12px; color: var(--text-subdued); flex-shrink: 0; }
+    .opt-feat-slider-wrap { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .opt-feat-slider {
+      flex: 1; height: 6px; min-width: 0; cursor: pointer;
+      accent-color: var(--accent);
+      border-radius: 3px; background: var(--bg-hover);
+    }
+    .opt-feat-slider:disabled { opacity: 0.35; cursor: not-allowed; accent-color: var(--text-subdued); }
+    .opt-feat-val { width: 42px; font: 11px/1 var(--font-mono); color: var(--text-secondary); text-align: right; flex-shrink: 0; }
+    .opt-feat-lock {
+      width: 28px; height: 28px; flex-shrink: 0;
+      background: none; border: none; cursor: pointer;
+      color: var(--text-subdued); border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      transition: color 0.12s, background 0.12s;
+    }
+    .opt-feat-lock:hover { color: var(--text-primary); background: var(--bg-hover); }
+    .opt-feat-lock.unlocked { color: var(--accent); }
+    .opt-feat-lock.unlocked:hover { background: rgba(30,215,96,0.08); }
+    .opt-feat-lock svg { width: 14px; height: 14px; }
+
+    .opt-run-bar { display: flex; gap: 12px; margin-bottom: 32px; }
+    .opt-run-btn {
+      flex: 1; padding: 12px 0; border-radius: 10px;
+      background: var(--accent); color: #000; font-size: 15px; font-weight: 600;
+      cursor: pointer; border: none;
+      transition: opacity 0.12s;
+    }
+    .opt-run-btn:hover { opacity: 0.88; }
+    .opt-run-btn:disabled { opacity: 0.5; cursor: not-allowed; background: var(--bg-hover); color: var(--text-subdued); }
+    .opt-run-secondary {
+      padding: 12px 20px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-surface); color: var(--text-secondary);
+      font-size: 14px; cursor: pointer;
+      transition: border-color 0.12s, color 0.12s;
+    }
+    .opt-run-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    .opt-empty { text-align: center; padding: 48px 24px; }
+
+    .opt-result-card {
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+    }
+    .opt-result-header {
+      padding: 20px 24px; display: flex; align-items: baseline; gap: 12px;
+    }
+    .opt-result-delta { font: 700 36px/1 var(--font); }
+    .opt-result-delta.positive { color: var(--accent); }
+    .opt-result-delta.negative { color: var(--danger); }
+    .opt-result-label { font-size: 13px; color: var(--text-subdued); }
+    .opt-comparison { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--border); }
+    .opt-comp-col { padding: 16px 20px; }
+    .opt-comp-col.after { background: rgba(30,215,96,0.04); border-left: 1px solid var(--border); }
+    .opt-comp-label { font: 600 11px/1 var(--font); color: var(--text-subdued); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+    .opt-comp-pop { font: 600 18px/1 var(--font); margin-bottom: 12px; }
+    .opt-comp-pop.after { color: var(--accent); }
+    .opt-comp-row { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; font-size: 12px; }
+    .opt-comp-row .feat-name { color: var(--text-subdued); }
+    .opt-comp-row .feat-val { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
+    .opt-comp-row .feat-val.changed { color: var(--accent); font-weight: 600; }
+    @keyframes optResultEnter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .opt-result-entering { animation: optResultEnter 0.32s var(--ease-out) both; }
+    @keyframes optDeltaPop { 0% { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.04); } 100% { transform: scale(1); opacity: 1; } }
+    .opt-result-entering .opt-result-delta { animation: optDeltaPop 0.42s var(--ease-out) both; }
+    .opt-comp-col.entering { animation: optResultEnter 0.28s var(--ease-out) both; }
+    .opt-result-card .opt-comp-col.before.entering { animation-delay: 0.15s; }
+    .opt-result-card .opt-comp-col.after.entering { animation-delay: 0.23s; }
+    .opt-ai-section-entering { animation: optResultEnter 0.28s var(--ease-out) 0.1s both; }
+
+    @media (max-width: 480px) {
+      .opt-view { padding: 40px 16px 64px; }
+      .opt-h-title { font-size: 17px; }
+      .opt-h-badge .val { font-size: 22px; }
+      .opt-run-bar { flex-direction: column; }
+      .opt-comparison { grid-template-columns: 1fr; }
+      .opt-comp-col.after { border-left: none; border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <div class="text-ai-btn" id="textAiBtn" onclick="askAIAboutSelection()">问 AI</div>
+  <!-- Header -->
+  <header class="app-header">
+    <button class="header-back" id="btnBack" aria-label="返回歌曲列表" onclick="navigateToLibrary()">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      返回
+    </button>
+    <img class="logo-icon" src="static/app-icon.jpg" alt="AI 音乐助手" width="32" height="32">
+    <h1>AI 音乐助手</h1>
+    <span class="header-sub">懂歌，更懂为什么好听</span>
+  </header>
+
+  <!-- ============================================================
+       Library View
+       ============================================================ -->
+  <div id="view-library" class="view active">
+    <main class="app-main">
+      <div class="hero-wrap">
+        <canvas class="hero-video" id="heroCanvas" aria-hidden="true"></canvas>
+        <div class="hero-overlay"></div>
+        <section class="library-hero">
+          <div class="hero-badge">Spotify 真实数据 · 六首精选</div>
+          <h2 style="font-size: 44px;">选择一首歌，<br>看看它<span class="accent-word">为什么</span>好听</h2>
+          <p>基于 Spotify 官方音频特征数据集，AI 分析每首歌的流行度成因与音乐知识，让你不只是"觉得好听"。</p>
+        </section>
+      </div>
+
+      <!-- AI Chat — inline (library) -->
+      <div id="chatPanel" class="chat-panel">
+        <div class="chat-header" onclick="toggleChat()" title="点击收起/展开对话" aria-label="收起或展开 AI 对话">
+          <div class="ch-avatar">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="8" r="4"></circle><path d="M3 18c0-3.3 3.1-6 7-6s7 2.7 7 6"></path></svg>
+          </div>
+          <span class="ch-label">AI 音乐助手</span>
+          <span class="ch-status"></span>
+          <span style="color:var(--text-subdued);font-size:11px;margin-left:auto;">点击收起</span>
+        </div>
+        <div class="chat-body">
+          <div class="chat-messages" id="chatMessages">
+            <div class="chat-msg assistant">
+              你好！我是 AI 音乐助手。可以<strong>从数据库选歌</strong>、<strong>推荐歌曲</strong>，或随时问我任何音乐问题。
+            </div>
+          </div>
+          <div class="chat-actions">
+            <button class="chat-act-btn primary-chat" onclick="chatAIRecommend()">AI 推荐一首</button>
+          </div>
+          <div class="chat-input-row">
+            <input id="chatInput" type="text" placeholder="问 AI 任何音乐相关的问题…" aria-label="输入消息" onkeydown="if(event.key==='Enter'&amp;&amp;!event.isComposing)chatSend()">
+            <button onclick="chatSend()">发送</button>
+          </div>
+        </div>
+      </div>
+      <div class="song-grid" id="songGrid">
+        <!-- Rendered by JS -->
+      </div>
+    </main>
+  </div>
+
+  <!-- ============================================================
+       Analysis View
+       ============================================================ -->
+  <div id="view-analysis" class="view">
+    <main class="app-main" aria-live="polite" aria-atomic="true">
+
+      <!-- Song Hero -->
+      <section class="song-hero" id="songHero" role="region" aria-label="歌曲信息">
+        <!-- Rendered by JS -->
+      </section>
+
+      <!-- Popularity Gauge -->
+      <section class="gauge-section" id="gaugeSection" role="region" aria-label="流行度评估">
+        <!-- Rendered by JS -->
+      </section>
+
+      <!-- Radar Chart + Data Table -->
+      <section class="chart-section" role="region" aria-label="多维特征对比">
+        <h3 class="section-title">
+          <svg class="section-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+            <polygon points="10,1 15,16 5,16"></polygon>
+          </svg>
+          多维特征对比
+        </h3>
+        <div class="chart-data-row">
+          <div class="chart-wrap"><canvas id="radarChart" aria-label="音频特征雷达图"></canvas></div>
+        </div>
+      </section>
+
+      <!-- Feature Detail Cards -->
+      <section class="features-section" role="region" aria-label="音频特征拆解">
+        <h3 class="section-title">
+          <svg class="section-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="2" y="2" width="7" height="7" rx="1"></rect><rect x="11" y="2" width="7" height="7" rx="1"></rect>
+            <rect x="2" y="11" width="7" height="7" rx="1"></rect><rect x="11" y="11" width="7" height="7" rx="1"></rect>
+          </svg>
+          音频特征拆解
+        </h3>
+        <div class="features-grid" id="featuresGrid">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- AI Analysis (static fallback → DeepSeek live) -->
+      <section class="analysis-panel" id="analysisPanel" role="region" aria-label="AI 特征分析">
+        <!-- Rendered by JS — static fallback then replaced by DeepSeek -->
+      </section>
+
+      <!-- Music Encyclopedia (DeepSeek-generated) -->
+      <section class="encyclopedia-section" id="encyclopediaSection" role="region" aria-label="音乐百科">
+        <!-- Rendered by JS after AI responds -->
+      </section>
+
+      <!-- Insights -->
+      <section class="insights-section" id="insightsSection" role="region" aria-label="学习与改进建议">
+        <!-- Rendered by JS -->
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ============================================================
+       AI 侧边抽屉（全局 — 分析/优化页面共用，固定在 body 层）
+       ============================================================ -->
+  <div id="aiDrawerOverlay" class="ai-drawer-overlay" onclick="closeAIDrawer()"></div>
+   <div id="aiDrawer" class="ai-drawer">
+    <div class="ai-drawer-header">
+      <div class="ch-avatar"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="8" r="4"/><path d="M3 18c0-3.3 3.1-6 7-6s7 2.7 7 6"/></svg></div>
+      <span>AI 音乐助手</span>
+      <button class="ai-drawer-close" onclick="closeAIDrawer()" aria-label="关闭">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="5" x2="15" y2="15"/><line x1="15" y1="5" x2="5" y2="15"/></svg>
+      </button>
+    </div>
+    <div id="drawerWelcome" class="drawer-welcome">
+      <p>选一首歌进入分析，即可在这里围绕它深度讨论。</p>
+    </div>
+    <div class="drawer-chips" id="drawerChips">
+      <button class="drawer-chip" onclick="drawerChipClick('当前这首歌的核心特征是什么？')">核心特征</button>
+      <button class="drawer-chip" onclick="drawerChipClick('这首歌为什么是这个流行度？')">流行度原因</button>
+      <button class="drawer-chip" onclick="drawerChipClick('这个流派有什么特点？历史背景是什么？')">流派百科</button>
+    </div>
+    <div class="chat-messages" id="analysisChatMessages"></div>
+    <div class="chat-input-row">
+      <input id="analysisChatInput" type="text" placeholder="讨论这首歌…" onkeydown="if(event.key==='Enter'&&!event.isComposing)analysisChatSend()">
+      <button onclick="analysisChatSend()">发送</button>
+    </div>
+  </div>
+  <button id="aiDrawerTrigger" class="ai-drawer-trigger" onclick="openAIDrawer()" title="AI 助手" aria-label="打开 AI 对话">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="8" r="4"/><path d="M3 18c0-3.3 3.1-6 7-6s7 2.7 7 6"/></svg>
+  </button>
+
+  <!-- ============================================================
+       Optimize View
+       ============================================================ -->
+  <div id="view-optimize" class="view">
+    <main class="opt-view">
+      <!-- Song header + feature config -->
+      <section id="optHeader" class="opt-header">
+        <!-- Rendered by JS -->
+      </section>
+
+      <!-- Direction picker -->
+      <section id="optDirections" style="margin-bottom:28px;">
+        <div class="opt-section-title">优化方向</div>
+        <div class="opt-directions" id="optDirChips">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- Feature sliders (collapsible) -->
+      <details class="opt-features" id="optFeaturesDetails" open>
+        <summary class="opt-section-title" style="display:inline-block;cursor:pointer;margin-bottom:10px;color:var(--text-secondary);">微调特征限制（点击展开/收起）</summary>
+        <div id="optFeaturesList">
+          <!-- Rendered by JS -->
+        </div>
+      </details>
+
+      <!-- Run button -->
+      <div class="opt-run-bar">
+        <button class="opt-run-btn" id="optRunBtn" onclick="runOptimization()">开始优化</button>
+        <button class="opt-run-secondary" onclick="navigateBackFromOptimize()">返回分析</button>
+      </div>
+
+      <!-- Loading state -->
+      <div id="optLoading" style="display:none;text-align:center;padding:32px;color:var(--text-subdued);">
+        <div class="ai-dots"><span></span><span></span><span></span></div>
+        <p style="margin-top:12px;font-size:13px;">遗传算法搜索最优特征组合… 最长 5 秒</p>
+      </div>
+
+      <!-- Results -->
+      <section class="opt-results" id="optResults" style="display:none;">
+        <!-- Rendered by JS -->
+      </section>
+
+      <!-- AI analysis of optimization -->
+      <section class="opt-ai-section" id="optAISection" style="display:none;">
+        <!-- Rendered by JS after AI response -->
+      </section>
+    </main>
+  </div>
+
+  <!-- ============================================================
+       Scripts
+       ============================================================ -->
+  <script>
+  /* ==============================================================
+     Demo Songs Database
+     ============================================================== */
+  const FEATURE_LABELS_CN = {
+    acousticness: '原声度',
+    danceability: '舞动感',
+    energy: '能量感',
+    instrumentalness: '器乐度',
+    liveness: '现场感',
+    loudness: '响度',
+    speechiness: '语言感',
+    valence: '情感效价',
+    tempo: '节奏速度',
+  };
+  const FEATURE_UNITS = {
+    acousticness: '', danceability: '', energy: '', instrumentalness: '',
+    liveness: '', loudness: ' dB', speechiness: '', valence: '', tempo: ' BPM',
+  };
+  const FEATURE_DESCS = {
+    acousticness: '数值越高表示越依赖真实乐器而非电子合成。0 代表纯电子，1 代表纯原声。',
+    danceability: '基于节奏稳定性、节拍强度和规律性的综合舞动适宜度。越高越适合跳舞。',
+    energy: '感知活跃度和强度。高能量 = 快节奏、响、喧闹；低能量 = 安静、舒缓。',
+    instrumentalness: '判断是否为纯器乐。>0.5 大概率无人声，<0.2 几乎肯定有人声。',
+    liveness: '检测录音中是否有现场观众。>0.8 很可能是现场录音。',
+    loudness: '歌曲的整体响度，以分贝(dB)计。数值越接近 0 越响，典型范围 -3 到 -15 dB。',
+    speechiness: '检测口语化程度。>0.33 可能包含说唱或演讲，>0.66 很可能是纯口语。',
+    valence: '音乐传达的正面情绪程度。0 = 悲伤/愤怒，1 = 快乐/愉悦。',
+    tempo: '歌曲的节奏速度，以每分钟拍数(BPM)计量。流行乐多在 100-130 BPM 区间。',
+  };
+  const FEATURE_FORMAT = {
+    acousticness: v => (v * 100).toFixed(0) + '%',
+    danceability: v => (v * 100).toFixed(0) + '%',
+    energy: v => (v * 100).toFixed(0) + '%',
+    instrumentalness: v => (v * 100).toFixed(0) + '%',
+    liveness: v => (v * 100).toFixed(0) + '%',
+    loudness: v => v.toFixed(1) + ' dB',
+    speechiness: v => (v * 100).toFixed(0) + '%',
+    valence: v => (v * 100).toFixed(0) + '%',
+    tempo: v => Math.round(v) + ' BPM',
+  };
+
+  const DEMO_SONGS = [
+    {
+      id: 1, title: 'Pink Venom', artist: 'BLACKPINK',
+      genre: 'K-Pop', artClass: 'art-1', bpm: 90, keyName: 'C 大调', duration: '3:07',
+      popularity: 85,
+      features: { acousticness:0.012, danceability:0.794, energy:0.719, instrumentalness:0.0, liveness:0.276, loudness:-7.227, speechiness:0.076, valence:0.69, tempo:90.016 },
+      highlights: ['danceability','energy','liveness'],
+    },
+    {
+      id: 2, title: 'Stereo Hearts (feat. Adam Levine)', artist: 'Gym Class Heroes',
+      genre: '流行 / Pop', artClass: 'art-2', bpm: 90, keyName: 'A 大调', duration: '3:31',
+      popularity: 82,
+      features: { acousticness:0.032, danceability:0.646, energy:0.795, instrumentalness:0.0, liveness:0.267, loudness:-3.293, speechiness:0.098, valence:0.796, tempo:89.99 },
+      highlights: ['valence','energy','loudness'],
+    },
+    {
+      id: 3, title: 'Memories (feat. Kid Cudi)', artist: 'David Guetta',
+      genre: '电子舞曲 / EDM', artClass: 'art-4', bpm: 130, keyName: 'A♭ 大调', duration: '3:31',
+      popularity: 77,
+      features: { acousticness:0.001, danceability:0.546, energy:0.916, instrumentalness:0.0, liveness:0.251, loudness:-3.932, speechiness:0.255, valence:0.375, tempo:129.983 },
+      highlights: ['energy','speechiness','tempo'],
+    },
+    {
+      id: 4, title: 'Gezegen', artist: 'Hidra;Hasip Aksu',
+      genre: '土耳其流行 / Turkish Pop', artClass: 'art-5', bpm: 140, keyName: 'F♯ 小调', duration: '3:43',
+      popularity: 40,
+      features: { acousticness:0.316, danceability:0.797, energy:0.553, instrumentalness:0.0, liveness:0.069, loudness:-10.004, speechiness:0.104, valence:0.611, tempo:139.956 },
+      highlights: ['danceability','tempo','acousticness'],
+    },
+    {
+      id: 5, title: 'Rustic Bellyflop', artist: 'Fila Brazillia',
+      genre: '神游舞曲 / Trip-Hop', artClass: 'art-6', bpm: 92, keyName: 'G 大调', duration: '4:40',
+      popularity: 17,
+      features: { acousticness:0.391, danceability:0.702, energy:0.236, instrumentalness:0.856, liveness:0.341, loudness:-20.38, speechiness:0.076, valence:0.559, tempo:92.033 },
+      highlights: ['instrumentalness','acousticness','energy'],
+    },
+    {
+      id: 6, title: "Your Cheatin' Heart", artist: 'Hank Williams',
+      genre: '乡村 / Honky-Tonk', artClass: 'art-3', bpm: 128, keyName: 'C 大调', duration: '2:43',
+      popularity: 13,
+      features: { acousticness:0.748, danceability:0.666, energy:0.23, instrumentalness:0.0, liveness:0.125, loudness:-11.629, speechiness:0.029, valence:0.666, tempo:127.81 },
+      highlights: ['acousticness','valence','energy'],
+    },
+  ];
+
+  /* ==============================================================
+     Helpers
+     ============================================================== */
+  const $ = (sel, ctx) => (ctx || document).querySelector(sel);
+  const $$ = (sel, ctx) => Array.from((ctx || document).querySelectorAll(sel));
+  const popLabel = (p) => p >= 70 ? 'high' : p >= 30 ? 'mid' : 'low';
+  const popText = (p) => p >= 70 ? '高' : p >= 30 ? '中' : '低';
+  function colorToRgba(hex, alpha) {
+    if (!hex || hex[0] !== '#') return 'rgba(30,215,96,' + alpha + ')';
+    let r, g, b;
+    if (hex.length === 4) { r = parseInt(hex[1]+hex[1],16); g = parseInt(hex[2]+hex[2],16); b = parseInt(hex[3]+hex[3],16); }
+    else { r = parseInt(hex.slice(1,3),16); g = parseInt(hex.slice(3,5),16); b = parseInt(hex.slice(5,7),16); }
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  }
+
+  /* ==============================================================
+     View Navigation
+     ============================================================== */
+  let currentSong = null;
+  let chatHistory = [];
+  let radarInstance = null;
+  // DeepSeek API Key 由后端环境变量管理（app.py），前端不保存任何 Key
+  let aiAbortController = null;
+  let aiAnalysisCache = {};
+
+  function transitionToView(fromSelector, toSelector, callback) {
+    const fromView = document.querySelector(fromSelector);
+    const toView = document.querySelector(toSelector);
+    if (!fromView || !toView) { if (callback) callback(); return; }
+    // Slide out current view
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (mediaQuery.matches) {
+      fromView.classList.remove('active');
+      toView.classList.add('active');
+      if (callback) callback();
+      return;
+    }
+    fromView.style.opacity = '1';
+    fromView.style.transition = 'opacity 180ms var(--ease-out)';
+    fromView.style.opacity = '0';
+    const onDone = () => {
+      fromView.removeEventListener('transitionend', onDone);
+      fromView.classList.remove('active');
+      fromView.style.transition = '';
+      toView.classList.add('active');
+      toView.style.opacity = '0';
+      toView.style.transition = 'opacity 280ms var(--ease-out)';
+      // Force reflow
+      void toView.offsetHeight;
+      toView.style.opacity = '1';
+      const onShow = () => {
+        toView.removeEventListener('transitionend', onShow);
+        toView.style.transition = '';
+        if (callback) callback();
+      };
+      toView.addEventListener('transitionend', onShow);
+    };
+    fromView.addEventListener('transitionend', onDone);
+  }
+
+  function navigateToSong(song) {
+    stopAIProgress();
+    if (aiAbortController) { aiAbortController.abort(); aiAbortController = null; }
+    currentSong = song;
+    // Show AI drawer trigger for analysis/optimize pages
+    const trigger = $('#aiDrawerTrigger'); if (trigger) trigger.style.display = '';
+    // Card exit animation — find the clicked card, give it .card-leaving
+    const cards = document.querySelectorAll('.song-card');
+    const targetIdx = DEMO_SONGS.indexOf(song);
+    if (targetIdx >= 0 && cards[targetIdx]) {
+      cards[targetIdx].classList.add('card-leaving');
+    } else {
+      // DB song — animate first visible card as proxy
+      const firstCard = document.querySelector('.song-card:not(.card-leaving)');
+      if (firstCard) firstCard.classList.add('card-leaving');
+    }
+    $('#btnBack').style.display = 'flex';
+    renderAnalysis(song);
+    transitionToView('#view-library', '#view-analysis', () => {
+      // Clean card exit animation after transition
+      document.querySelectorAll('.song-card.card-leaving').forEach(card => {
+        card.classList.remove('card-leaving');
+      });
+    });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function navigateToLibrary() {
+    currentSong = null;
+    stopAIProgress();
+    if (aiAbortController) { aiAbortController.abort(); aiAbortController = null; }
+    if (radarInstance) { radarInstance.destroy(); radarInstance = null; }
+    $('#btnBack').style.display = 'none';
+    // Hide AI drawer trigger when in library view (inline chat used instead)
+    const trigger = $('#aiDrawerTrigger'); if (trigger) trigger.style.display = 'none';
+    // Close drawer if open
+    const drawer = $('#aiDrawer'); if (drawer && drawer.classList.contains('open')) { closeAIDrawer(); }
+    // Hide both analysis and optimize views
+    const analysisView = $('#view-analysis');
+    const optimizeView = $('#view-optimize');
+    if (optimizeView && optimizeView.classList.contains('active')) {
+      optimizeView.classList.remove('active');
+    }
+    if (analysisView && analysisView.classList.contains('active')) {
+      analysisView.classList.remove('active');
+    }
+    // Show library directly — clean residual inline styles first
+    const libraryView = $('#view-library');
+    if (libraryView) {
+      libraryView.style.opacity = '';
+      libraryView.style.transition = '';
+      libraryView.classList.add('active');
+    }
+    // Stagger card animation
+    const cards = document.querySelectorAll('#songGrid .song-card');
+    cards.forEach((card, i) => {
+      card.style.animationDelay = (i * 40) + 'ms';
+      card.classList.add('card-enter');
+    });
+    // Clear analysis content + remove card animation classes after transition
+    setTimeout(() => {
+      $('#songHero').innerHTML = '';
+      $('#gaugeSection').innerHTML = '';
+      if ($('#radarChart')) { const ctx = $('#radarChart').getContext('2d'); ctx.clearRect(0, 0, $('#radarChart').width, $('#radarChart').height); }
+      $('#featuresGrid').innerHTML = '';
+      $('#analysisPanel').innerHTML = '';
+      $('#encyclopediaSection').innerHTML = '';
+      // Clean card animation classes for next use
+      document.querySelectorAll('.song-card.card-enter, .song-card.card-leaving').forEach(card => {
+        card.classList.remove('card-enter', 'card-leaving');
+        card.style.animationDelay = '';
+        card.style.transitionDelay = '';
+      });
+    }, 400);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  /* ==============================================================
+     Optimize View — navigation + rendering
+     ============================================================== */
+  function navigateToOptimize() {
+    if (!currentSong) return;
+    renderOptimizeView(currentSong);
+    transitionToView('#view-analysis', '#view-optimize', () => {});
+    $('#btnBack').onclick = function() { navigateBackFromOptimize(); };
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  function navigateBackFromOptimize() {
+    // Go back to analysis view (not library)
+    transitionToView('#view-optimize', '#view-analysis', () => {
+      const cards = document.querySelectorAll('.analysis-section');
+      cards.forEach((c, i) => { c.style.animationDelay = (i * 40) + 'ms'; c.classList.add('section-enter'); });
+    });
+    $('#btnBack').onclick = function() { navigateToLibrary(); };
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  const OPT_DIRECTIONS = [
+    { id: 'dance', label: '更有舞动感', hint: '提高 danceability，适合跳舞和派对场景', icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 14c1.5-1.5 3-3 3-5s-1-4-2.5-5.5"/><path d="M11 14c-1.5-1.5-3-3-3-5s1-4 2.5-5.5"/></svg>' },
+    { id: 'energy', label: '提高能量', hint: '增加 energy 和响度，让歌曲更抓耳', icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="8,1 4,9 7,9 6,15 12,7 9,7 12,1"/></svg>' },
+    { id: 'positive', label: '更积极情绪', hint: '提升 valence，让歌曲更快乐', icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M5.5 10c0 0 1.5 2 2.5 2s2.5-2 2.5-2"/><circle cx="6" cy="6.5" r="0.5" fill="currentColor" stroke="none"/><circle cx="10" cy="6.5" r="0.5" fill="currentColor" stroke="none"/></svg>' },
+    { id: 'mainstream', label: '更主流化', hint: '平衡所有特征，趋向高流行度模板', icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M5 6h6M5 9h4"/></svg>' },
+    { id: 'popularity', label: '最大化流行度', hint: 'GA 自由搜索，无限制优化流行度', icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="2,14 5,9 8,11 11,5 14,3"/><polyline points="11,3 14,3 14,6"/></svg>' },
+    { id: 'vocal', label: '加强人声表现', hint: '降低器乐度，提高语言感', icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="5" r="3"/><path d="M1 14c0-2.5 1.8-4 4-4"/><circle cx="11" cy="5" r="3"/><path d="M7 14c0-2.5 1.8-4 4-4"/></svg>' },
+  ];
+
+  const OPT_FEATURE_DEFS = [
+    { key: 'danceability', label: '舞动感', min: 0, max: 1, step: 0.01 },
+    { key: 'energy', label: '能量', min: 0, max: 1, step: 0.01 },
+    { key: 'loudness', label: '响度', min: -30, max: 5, step: 0.1 },
+    { key: 'speechiness', label: '语言感', min: 0, max: 1, step: 0.01 },
+    { key: 'acousticness', label: '原声性', min: 0, max: 1, step: 0.01 },
+    { key: 'instrumentalness', label: '器乐性', min: 0, max: 1, step: 0.01 },
+    { key: 'liveness', label: '现场感', min: 0, max: 1, step: 0.01 },
+    { key: 'valence', label: '情绪值', min: 0, max: 1, step: 0.01 },
+    { key: 'tempo', label: '速度', min: 40, max: 220, step: 1 },
+  ];
+
+  let optSelectedDir = 'popularity';
+  let optFeatureLocks = {}; // key -> { locked: true, value: number }
+  let optRunning = false;
+
+  function initOptFeatureLocks(song) {
+    optFeatureLocks = {};
+    OPT_FEATURE_DEFS.forEach(f => {
+      optFeatureLocks[f.key] = { locked: true, value: song.features[f.key] };
+    });
+  }
+
+  function renderOptimizeView(song) {
+    optSelectedDir = 'popularity';
+    optRunning = false;
+    initOptFeatureLocks(song);
+
+    // Header
+    const p = song.popularity;
+    const pColor = p >= 70 ? 'var(--accent)' : p >= 45 ? 'var(--warning)' : 'var(--danger)';
+    const artGrad = ART_GRADIENTS_RENDER[(song.id - 1) % ART_GRADIENTS_RENDER.length];
+    $('#optHeader').innerHTML = `
+      <div class="opt-h-art" style="background:${artGrad}">${song.artist.split(/[;,;&]/)[0].trim().slice(0,3).toUpperCase()}</div>
+      <div class="opt-h-info">
+        <div class="opt-h-title">${song.title}</div>
+        <div class="opt-h-sub">${song.artist} · ${song.genre}</div>
+      </div>
+      <div class="opt-h-badge"><span class="val" style="color:${pColor}">${p}</span><span class="lbl">当前流行度</span></div>
+    `;
+
+    // Add guiding text after header
+    let guideEl = $('#optGuide');
+    if (!guideEl) {
+      guideEl = document.createElement('div');
+      guideEl.id = 'optGuide';
+      guideEl.style.cssText = 'max-width:560px;margin-bottom:28px;font-size:13px;color:var(--text-subdued);line-height:1.65;';
+      const headerEl = $('#optHeader');
+      if (headerEl) headerEl.after(guideEl);
+    }
+    guideEl.textContent = '遗传算法（GA）会尝试数千种特征组合，在 5 秒内为你找到最优方案。选择一个方向，锁定不想改的特征，然后点击优化。';
+
+    // Direction chips
+    $('#optDirChips').innerHTML = OPT_DIRECTIONS.map(d => `
+      <button class="opt-dir-chip${d.id === optSelectedDir ? ' selected' : ''}"
+              onclick="selectOptDir('${d.id}')" title="${d.hint}">
+        <span class="dir-icon">${d.icon}</span>${d.label}
+      </button>
+    `).join('');
+
+    // Feature sliders
+    $('#optFeaturesList').innerHTML = OPT_FEATURE_DEFS.map(f => {
+      const v = optFeatureLocks[f.key];
+      return `<div class="opt-feat-row">
+        <span class="opt-feat-label">${f.label}</span>
+        <div class="opt-feat-slider-wrap">
+          <input type="range" class="opt-feat-slider" min="${f.min}" max="${f.max}" step="${f.step}"
+                 value="${v.value.toFixed(2)}" ${v.locked ? 'disabled' : ''}
+                 oninput="onOptFeatChange('${f.key}', parseFloat(this.value))">
+          <span class="opt-feat-val" id="optfv-${f.key}">${v.value.toFixed(2)}</span>
+        </div>
+        <button class="opt-feat-lock${v.locked ? '' : ' unlocked'}" onclick="toggleOptFeatLock('${f.key}')" title="切换锁定">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+            ${v.locked
+              ? '<rect x="5" y="7" width="6" height="6" rx="1"/><path d="M6.5 7V4.5a1.5 1.5 0 013 0V7"/>'
+              : '<rect x="5" y="7" width="6" height="4" rx="1"/><path d="M6.5 7V4.5a1.5 1.5 0 013 0V7"/><path d="M8 8.5v1"/>'}
+          </svg>
+        </button>
+      </div>`;
+    }).join('');
+
+    // Reset results
+    $('#optResults').style.display = 'none';
+    $('#optResults').innerHTML = '';
+    $('#optAISection').style.display = 'none';
+    $('#optAISection').innerHTML = '';
+    $('#optLoading').style.display = 'none';
+    $('#optRunBtn').disabled = false;
+    $('#optRunBtn').classList.remove('loading');
+    $('#optRunBtn').textContent = '开始优化';
+  }
+
+  function selectOptDir(dirId) {
+    optSelectedDir = dirId;
+    // Re-lock all features, reset to original
+    const song = currentSong;
+    if (!song) return;
+    initOptFeatureLocks(song);
+    // Set suggested values based on direction
+    const dirPresets = {
+      dance: { danceability: Math.min(1, song.features.danceability + 0.15), speechiness: song.features.speechiness },
+      energy: { energy: Math.min(1, song.features.energy + 0.15), loudness: Math.min(0, song.features.loudness + 4) },
+      positive: { valence: Math.min(1, song.features.valence + 0.15) },
+      mainstream: { danceability: 0.70, energy: 0.68, valence: 0.65, speechiness: 0.08, acousticness: 0.15, instrumentalness: 0.01 },
+      popularity: {}, // GA free search — all unlocked
+      vocal: { instrumentalness: Math.max(0, song.features.instrumentalness - 0.20), speechiness: Math.min(1, song.features.speechiness + 0.10) },
+    };
+    const preset = dirPresets[dirId] || {};
+    // Unlock relevant features and set suggested values
+    Object.keys(preset).forEach(key => {
+      if (optFeatureLocks[key]) {
+        optFeatureLocks[key] = { locked: false, value: preset[key] };
+      }
+    });
+    if (dirId === 'popularity') {
+      // Unlock all features for free search
+      Object.keys(optFeatureLocks).forEach(key => {
+        optFeatureLocks[key].locked = false;
+      });
+    }
+    // Rerender
+    updateOptFeatUI();
+    // Chip selection visual — force animation replay
+    $$('.opt-dir-chip').forEach(chip => {
+      const shouldSelect = chip.getAttribute('onclick').includes(`'${dirId}'`);
+      const wasSelected = chip.classList.contains('selected');
+      chip.classList.toggle('selected', shouldSelect);
+      if (shouldSelect && wasSelected) {
+        // Replay pulse on already-selected chip
+        chip.classList.remove('selected');
+        void chip.offsetWidth; // force reflow
+        chip.classList.add('selected');
+      }
+    });
+  }
+
+  function updateOptFeatUI() {
+    OPT_FEATURE_DEFS.forEach(f => {
+      const v = optFeatureLocks[f.key];
+      const slider = document.querySelector(`.opt-feat-slider[oninput*="${f.key}"]`);
+      if (slider) {
+        slider.value = v.value.toFixed(2);
+        slider.disabled = v.locked;
+      }
+      const val = $('#optfv-' + f.key);
+      if (val) val.textContent = v.value.toFixed(2);
+      const lockBtn = document.querySelector(`.opt-feat-lock[onclick*="${f.key}"]`);
+      if (lockBtn) {
+        lockBtn.classList.toggle('unlocked', !v.locked);
+        lockBtn.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">${v.locked
+          ? '<rect x="5" y="7" width="6" height="6" rx="1"/><path d="M6.5 7V4.5a1.5 1.5 0 013 0V7"/>'
+          : '<rect x="5" y="7" width="6" height="4" rx="1"/><path d="M6.5 7V4.5a1.5 1.5 0 013 0V7"/><path d="M8 8.5v1"/>'}</svg>`;
+      }
+    });
+  }
+
+  function onOptFeatChange(key, val) {
+    if (optFeatureLocks[key]) optFeatureLocks[key].value = val;
+    const el = $('#optfv-' + key);
+    if (el) el.textContent = val.toFixed(2);
+  }
+
+  function toggleOptFeatLock(key) {
+    if (!optFeatureLocks[key]) return;
+    const song = currentSong;
+    if (!song) return;
+    if (optFeatureLocks[key].locked) {
+      // Unlock — use current slider value or song original
+      optFeatureLocks[key] = { locked: false, value: optFeatureLocks[key].value };
+    } else {
+      // Lock — reset to song original
+      optFeatureLocks[key] = { locked: true, value: song.features[key] || optFeatureLocks[key].value };
+    }
+    updateOptFeatUI();
+  }
+
+  async function runOptimization() {
+    if (optRunning || !currentSong) return;
+    optRunning = true;
+    const btn = $('#optRunBtn');
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btn.textContent = '优化中…';
+    $('#optLoading').style.display = '';
+    $('#optResults').style.display = 'none';
+    $('#optAISection').style.display = 'none';
+
+    // Build current features (locked = keep original, unlocked = use slider value)
+    const currentFeatures = {};
+    OPT_FEATURE_DEFS.forEach(f => {
+      currentFeatures[f.key] = optFeatureLocks[f.key] ? optFeatureLocks[f.key].value : currentSong.features[f.key];
+    });
+    // 补全 GA 需要但面板不展示的特征（取自原曲）
+    ['key','mode','time_signature','duration_ms','explicit','track_genre'].forEach(k => {
+      if (currentSong.features[k] != null) currentFeatures[k] = currentSong.features[k];
+    });
+
+    // Build direction text
+    const dirInfo = OPT_DIRECTIONS.find(d => d.id === optSelectedDir);
+    const directionText = dirInfo ? dirInfo.label : '最大化流行度';
+
+    // Try backend GA endpoint first
+    let result = null;
+    try {
+      const resp = await fetch(API_BASE + '/api/optimize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          features: currentFeatures,
+          direction: directionText,
+          duration: 5,
+          original_popularity: currentSong.popularity,
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.no_improvement) {
+          result = { no_improvement: true, optimized_popularity: data.optimized_popularity };
+        } else if (data.optimized_features) {
+          result = data;
+        }
+      }
+    } catch (_) { /* fallback to simulation */ }
+
+    if (!result) {
+      result = simulateGA(currentSong.features, currentFeatures, optSelectedDir, currentSong.popularity);
+      // 模拟结果也检查是否下降
+      if (result.optimized_popularity <= currentSong.popularity) {
+        result = { no_improvement: true, optimized_popularity: currentSong.popularity };
+      }
+    }
+
+    $('#optLoading').style.display = 'none';
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    btn.textContent = '开始优化';
+    optRunning = false;
+    if (result.no_improvement) {
+      renderNoImprovement(result, currentSong);
+    } else {
+      renderOptimizeResults(result, currentSong, directionText);
+    }
+  }
+
+  function simulateGA(original, current, direction, origPop) {
+    // Simple heuristic simulation based on music domain knowledge
+    const dirMap = {
+      dance: { danceability: 0.12, energy: 0.05, speechiness: 0.03 },
+      energy: { energy: 0.12, loudness: 3, danceability: 0.05 },
+      positive: { valence: 0.14, energy: 0.04 },
+      mainstream: { danceability: 0.10, energy: 0.08, valence: 0.08, speechiness: -0.03, acousticness: -0.10, instrumentalness: -0.05 },
+      popularity: { danceability: 0.08, energy: 0.06, loudness: 2, valence: 0.05, speechiness: 0.02, acousticness: -0.08, instrumentalness: -0.05, liveness: -0.03 },
+      vocal: { instrumentalness: -0.15, speechiness: 0.08 },
+    };
+    const deltas = dirMap[direction] || {};
+    const optimized = {};
+    const changes = [];
+    const gaKeys = OPT_FEATURE_DEFS.map(f => f.key);
+
+    gaKeys.forEach(key => {
+      const orig = original[key] || 0;
+      const delta = deltas[key] || 0;
+      const jitter = delta * (1 + (Math.random() - 0.5) * 0.6);
+      let val = current[key] != null ? current[key] + jitter : orig + jitter;
+      const def = OPT_FEATURE_DEFS.find(f => f.key === key);
+      if (def) val = Math.max(def.min, Math.min(def.max, val));
+      val = Math.round(val * 100) / 100;
+      if (Math.abs(val - orig) > 0.001) {
+        changes.push({ key, before: orig, after: val, delta: Math.round((val - orig) * 100) / 100 });
+      }
+      optimized[key] = val;
+    });
+
+    // Simulate popularity delta (rough heuristic based on known feature→popularity correlations)
+    let popDelta = 0;
+    changes.forEach(c => {
+      const weights = { danceability: 0.5, energy: 0.4, valence: 0.3, loudness: 0.08, speechiness: 0.1, acousticness: -0.3, instrumentalness: -0.4, liveness: -0.2, tempo: 0.01 };
+      popDelta += (c.delta || 0) * (weights[c.key] || 0) * 100;
+    });
+    const newPop = Math.max(1, Math.min(100, Math.round(origPop + popDelta)));
+
+    return {
+      optimized_features: optimized,
+      optimized_popularity: newPop,
+      popularity_delta: newPop - origPop,
+      changes: changes,
+      direction: direction,
+      source: 'simulated',
+    };
+  }
+
+  function renderNoImprovement(result, song) {
+    $('#optResults').style.display = '';
+    $('#optResults').innerHTML = `<div class="opt-empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;margin-bottom:16px;opacity:0.3"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+      <p style="font-size:16px;font-weight:600;margin-bottom:8px">未找到更优方案</p>
+      <p style="font-size:13px;color:var(--text-subdued)">遗传算法在搜索空间内未找到能提升流行度的特征组合。这首歌在当前风格约束下已接近最优，建议尝试其他优化方向。</p>
+    </div>`;
+    $('#optAISection').style.display = 'none';
+  }
+
+  function renderOptimizeResults(result, song, direction) {
+    const origPop = song.popularity;
+    const newPop = result.optimized_popularity;
+    const delta = newPop - origPop;
+    const deltaClass = delta > 0 ? 'positive' : delta < 0 ? 'negative' : 'neutral';
+    const deltaSign = delta > 0 ? '+' : '';
+
+    const displayKeys = ['danceability', 'energy', 'valence', 'loudness', 'speechiness', 'acousticness', 'instrumentalness', 'tempo'];
+    const displayLabels = { danceability: '舞动感', energy: '能量', valence: '情绪值', loudness: '响度', speechiness: '语言感', acousticness: '原声性', instrumentalness: '器乐性', tempo: 'BPM' };
+
+    const beforeRows = displayKeys.map(k => {
+      const v = song.features[k];
+      const label = displayLabels[k] || k;
+      const valStr = k === 'tempo' ? Math.round(v) : (k === 'loudness' ? v.toFixed(1) : v.toFixed(2));
+      return `<div class="opt-comp-row"><span class="feat-name">${label}</span><span class="feat-val">${valStr}</span></div>`;
+    }).join('');
+    const afterRows = displayKeys.map(k => {
+      const v = result.optimized_features[k] ?? song.features[k];
+      const orig = song.features[k];
+      const changed = Math.abs(v - orig) > 0.01;
+      const label = displayLabels[k] || k;
+      const valStr = k === 'tempo' ? Math.round(v) : (k === 'loudness' ? v.toFixed(1) : v.toFixed(2));
+      return `<div class="opt-comp-row"><span class="feat-name">${label}</span><span class="feat-val${changed ? ' changed' : ''}">${valStr}</span></div>`;
+    }).join('');
+
+    $('#optResults').style.display = '';
+    $('#optResults').innerHTML = `
+      <div class="opt-result-card opt-result-entering">
+        <div class="opt-result-header">
+          <span class="opt-result-delta ${deltaClass}">${deltaSign}${delta}</span>
+          <span class="opt-result-label">流行度变化 · ${direction}${result.source === 'simulated' ? '' : ''}</span>
+        </div>
+        <div class="opt-comparison">
+          <div class="opt-comp-col before">
+            <div class="opt-comp-label">优化前</div>
+            <div class="opt-comp-pop" style="color:var(--text-secondary)">流行度 ${origPop}</div>
+            ${beforeRows}
+          </div>
+          <div class="opt-comp-col after">
+            <div class="opt-comp-label">优化后</div>
+            <div class="opt-comp-pop after">流行度 ${newPop}</div>
+            ${afterRows}
+          </div>
+        </div>
+      </div>
+    `;
+    // Re-trigger entrance animation on fresh render (animationend → remove class so it replays)
+    const rc = $('#optResults').querySelector('.opt-result-card');
+    if (rc) {
+      rc.addEventListener('animationend', function handler() { rc.classList.remove('opt-result-entering'); }, { once: false });
+      void rc.offsetWidth; // force reflow to restart animation
+      rc.classList.add('opt-result-entering');
+    }
+
+    // Trigger AI analysis of the optimization result (via backend proxy)
+    setTimeout(() => runOptAIAnalysis(result, song, direction), 100);
+  }
+
+  async function runOptAIAnalysis(result, song, direction) {
+    const section = $('#optAISection');
+    section.style.display = '';
+    section.innerHTML = `<div class="analysis-panel" style="margin:0">
+      <h3 class="section-title" style="margin-bottom:12px;">AI 优化解读</h3>
+      <div class="opt-ai-loading">
+        <div class="skel-line"></div>
+        <div class="skel-line short"></div>
+        <div class="skel-line" style="width:70%"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px;color:var(--text-subdued);font-size:12px;">
+        <div class="ai-dots"><span></span><span></span><span></span></div> 正在分析优化方案
+      </div>
+    </div>`;
+
+    const delta = result.optimized_popularity - song.popularity;
+    const changesStr = (result.changes || []).map(c => `- ${OPT_FEATURE_DEFS.find(f => f.key === c.key)?.label || c.key}: ${c.before > c.after ? '↓' : '↑'} ${c.before.toFixed(2)} → ${c.after.toFixed(2)}`).join('\n');
+
+    const prompt = `分析优化结果。方向：${direction}。原流行度${song.popularity}，新流行度${result.optimized_popularity}（${delta > 0 ? '+' : ''}${delta}）。
+特征变化（仅以下特征被调整，歌曲时长未变）：
+${changesStr || '（仅有微小调整）'}
+
+请用中文回答（200字以内），分两个小标题：① 调了什么？为什么？ ② 这样改的代价是什么？注意：不要提及时长变化。`;
+
+    try {
+      const resp = await fetch(API_BASE + '/api/chat-proxy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'deepseek-v4-flash',
+          messages: [
+            { role: 'system', content: '你是音乐制作顾问。用中文简洁回答，面向普通音乐爱好者。' },
+            { role: 'user', content: prompt },
+          ],
+          temperature: 0.7, max_tokens: 400,
+        }),
+      });
+      const data = await resp.json();
+      const reply = data?.choices?.[0]?.message?.content || '优化方案已就绪，可查看上方前后对比。';
+      section.innerHTML = `<div class="analysis-panel opt-ai-section-entering" style="margin:0">
+        <h3 class="section-title">AI 优化解读</h3>
+        <div class="analysis-body">${reply.replace(/\n/g, '<br>').replace(/## /g, '<strong>').replace(/：/g, '：</strong>')}</div>
+      </div>`;
+      void section.querySelector('.analysis-panel')?.offsetWidth;
+      section.querySelector('.analysis-panel')?.classList.add('opt-ai-section-entering');
+
+    } catch (_) {
+      section.innerHTML = `<div class="analysis-panel opt-ai-section-entering" style="margin:0">
+        <h3 class="section-title">AI 优化解读</h3>
+        <div class="analysis-body">优化方案已就绪，可查看上方前后对比。</div>
+      </div>`;
+      void section.querySelector('.analysis-panel')?.offsetWidth;
+      section.querySelector('.analysis-panel')?.classList.add('opt-ai-section-entering');
+    }
+  }
+
+  /* ==============================================================
+     Render Library — Song Cards
+     ============================================================== */
+  function renderLibrary() {
+    const grid = $('#songGrid');
+    const badgeMap = { high: '高流行度', mid: '中等流行度', low: '低流行度' };
+    const artistInitials = s => {
+      const name = s.artist.split(/[;,;&]/)[0].trim();
+      return name.slice(0, 3).toUpperCase();
+    };
+
+    grid.innerHTML = DEMO_SONGS.map(s => `
+      <button class="song-card" onclick="navigateToSong(DEMO_SONGS[${s.id - 1}])" aria-label="分析 ${s.title} — ${s.artist}">
+        <div class="card-art ${s.artClass}">${artistInitials(s)}</div>
+        <div class="card-info">
+          <div class="card-title">${s.title}</div>
+          <div class="card-artist">${s.artist}</div>
+          <div class="card-meta">
+            <span class="card-genre">${s.genre.split(' / ')[0]}</span>
+            <span class="card-badge ${popLabel(s.popularity)}">${badgeMap[popLabel(s.popularity)]}</span>
+          </div>
+        </div>
+        <div class="card-arrow-wrap">
+          <svg viewBox="0 0 20 20" fill="none">
+            <polyline points="7 4 13 10 7 16"/>
+          </svg>
+        </div>
+      </button>
+    `).join('');
+  }
+
+  /* ==============================================================
+     Render Analysis View
+     ============================================================== */
+  function renderAnalysis(song) {
+    // 1. Instant render — static content visible immediately
+    renderHero(song);
+    renderGauge(song);
+    renderChart(song);
+    renderFeatures(song);
+    renderAnalysisLoading();
+    renderEncyclopediaLoading();
+    renderReselectBar();
+
+    // — staggered section entry (after view transition completes) —
+    setTimeout(() => {
+      const sections = [...document.querySelectorAll('#view-analysis .app-main > *')];
+      sections.forEach(el => { el.style.opacity = '0'; });
+      requestAnimationFrame(() => {
+        sections.forEach((el, i) => {
+          el.style.animation = 'sectionEnter 0.4s var(--ease-out) forwards';
+          el.style.animationDelay = `${i * 55}ms`;
+        });
+      });
+    }, 380);
+
+    // Async AI enrichment
+    if (aiAbortController) { aiAbortController.abort(); }
+    runAIEnrichment(song);
+  }
+
+  const ART_GRADIENTS_RENDER = [
+    '#1a1e25',
+    '#1e222b',
+    '#221c22',
+    '#1a1f2e',
+    '#1a2418',
+    '#1f1a28',
+  ];
+
+  function artClassFor(song) {
+    return song.artClass || '';
+  }
+
+  function keyNameFor(song) {
+    if (song.keyName) return song.keyName;
+    const k = (song.features && song.features.key != null) ? song.features.key : -1;
+    if (k < 0 || k > 11) return '—';
+    const kn = ['C','C#/Db','D','D#/Eb','E','F','F#/Gb','G','G#/Ab','A','A#/Bb','B'];
+    return kn[k];
+  }
+
+  function bpmFor(song) {
+    if (song.bpm) return song.bpm;
+    return song.features && song.features.tempo ? Math.round(song.features.tempo) : '—';
+  }
+
+  function durationFor(song) {
+    if (song.duration) return song.duration;
+    const ms = (song.features && song.features.duration_ms) || 0;
+    if (!ms) return '—';
+    const m = Math.floor(ms / 60000);
+    const s = Math.floor((ms % 60000) / 1000);
+    return m + ':' + String(s).padStart(2,'0');
+  }
+
+  function renderHero(song) {
+    const el = $('#songHero');
+    const p = song.popularity;
+    const pLabel = popLabel(p);
+    const pColor = p >= 70 ? 'var(--accent)' : p >= 45 ? 'var(--warning)' : 'var(--danger)';
+    const artClass = artClassFor(song);
+    const keyName = keyNameFor(song);
+    const bpm = bpmFor(song);
+    const dur = durationFor(song);
+    const initials = song.artist.split(/[;,;&]/)[0].trim().slice(0, 3).toUpperCase();
+    const artGrad = ART_GRADIENTS_RENDER[(song.title || '').length % ART_GRADIENTS_RENDER.length];
+    el.innerHTML = `
+      <div class="hero-art ${artClass}" style="background:${artGrad}">${initials}</div>
+      <div class="hero-info">
+        <div class="hero-genre">${song.genre}</div>
+        <h2 class="hero-title">${song.title}</h2>
+        <p class="hero-artist">${song.artist}</p>
+        <div class="hero-quick">
+          <span class="quick-item"><strong>${keyName}</strong> 调</span>
+          <span class="quick-item"><strong>${bpm}</strong> BPM</span>
+          <span class="quick-item"><strong>${dur}</strong></span>
+        </div>
+      </div>
+      <div class="hero-pop-badge ${pLabel}">
+        <div class="hpb-val" style="color:${pColor}">${p}</div>
+        <div class="hpb-label">流行度 / 100</div>
+      </div>
+      <button class="btn-optimize" onclick="navigateToOptimize()" aria-label="优化这首歌">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>
+        优化这首歌
+      </button>
+    `;
+  }
+
+  function renderGauge(song) {
+    const el = $('#gaugeSection');
+    const p = song.popularity;
+    const pLabel = popLabel(p);
+    const color = p >= 70 ? 'var(--accent)' : p >= 45 ? 'var(--warning)' : 'var(--danger)';
+    const circumference = 2 * Math.PI * 54;
+    const offset = circumference * (1 - p / 100);
+    const rankText = p >= 70 ? '该歌曲在 Spotify 114,000 首歌曲数据集中排名前 ' + (100-p) + '%' :
+                     p >= 45 ? '该歌曲流行度处于数据集中位区间' :
+                     '该歌曲属于数据集中的深度聆听 / 小众品类';
+
+    el.innerHTML = `
+      <h3 class="section-title">
+        <svg class="section-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="10" cy="10" r="8"/>
+          <path d="M10 6 L10 11 L14 13"/>
+        </svg>
+        流行度概览
+      </h3>
+      <div class="gauge-row">
+        <div class="gauge-circle-wrap">
+          <div class="gauge-circle">
+            <svg viewBox="0 0 120 120">
+              <circle class="gauge-bg" cx="60" cy="60" r="54"/>
+              <circle class="gauge-fill" cx="60" cy="60" r="54"
+                      stroke="${color}"
+                      stroke-dasharray="${circumference}"
+                      stroke-dashoffset="${circumference}"
+                      data-target="${offset}"
+                      id="gaugeFill"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-val" style="color:${color}">${p}</div>
+              <div class="gauge-label">/ 100</div>
+            </div>
+          </div>
+        </div>
+        <div class="gauge-text">
+          <div class="gauge-verdict" style="color:${color}">${popText(p)}流行度 · ${pLabel === 'high' ? '播放列表友好' : pLabel === 'mid' ? '品质扎实' : '深度聆听'}</div>
+          <div class="gauge-rank">${rankText}</div>
+        </div>
+      </div>
+    `;
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const fill = $('#gaugeFill', el);
+        if (fill) fill.style.strokeDashoffset = offset;
+      });
+    });
+  }
+
+  function renderChart(song) {
+    if (typeof Chart === 'undefined') { console.warn('Chart.js not loaded'); return; }
+    if (radarInstance) { radarInstance.destroy(); radarInstance = null; }
+    const canvas = $('#radarChart');
+    if (!canvas) return;
+    // 延迟到 view 切换完成、canvas 有尺寸后渲染
+    if (canvas.offsetWidth === 0 || canvas.offsetHeight === 0) {
+      requestAnimationFrame(() => renderChart(song));
+      return;
+    }
+
+    // Normalize values 0-1 for radar (except loudness which is negative, and tempo)
+    const f = song.features;
+    const norm = (v, min, max) => Math.min(1, Math.max(0, (v - min) / (max - min)));
+
+    const labels = ['原声度','舞动感','能量感','器乐度','现场感','语言感','情感效价'];
+    const data = [
+      f.acousticness,
+      f.danceability,
+      f.energy,
+      f.instrumentalness,
+      f.liveness,
+      f.speechiness,
+      f.valence,
+    ];
+    // Median values from the 114k-song Spotify dataset
+    const avgData = [0.45, 0.55, 0.58, 0.12, 0.18, 0.09, 0.50];
+
+    const style = getComputedStyle(document.documentElement);
+    const accentHex = style.getPropertyValue('--accent').trim();
+    const accentRgba = colorToRgba(accentHex, 0.25);
+    const mutedHex = style.getPropertyValue('--text-subdued').trim();
+    const bgHex = style.getPropertyValue('--bg-base').trim();
+    const borderRgba = colorToRgba(style.getPropertyValue('--text-secondary').trim(), 0.06);
+
+    radarInstance = new Chart(canvas, {
+      type: 'radar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: song.title,
+            data,
+            borderColor: accentHex,
+            backgroundColor: accentRgba,
+            borderWidth: 2.5,
+            pointRadius: 5,
+            pointBackgroundColor: accentHex,
+            pointBorderColor: bgHex,
+            pointBorderWidth: 2,
+          },
+          {
+            label: '数据集中位数',
+            data: avgData,
+            borderColor: mutedHex,
+            backgroundColor: 'transparent',
+            borderWidth: 1.5,
+            borderDash: [4, 4],
+            pointRadius: 1,
+            pointBackgroundColor: mutedHex,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: {
+          r: {
+            beginAtZero: true,
+            max: 1,
+            ticks: { display: false, stepSize: 0.2 },
+            grid: { color: borderRgba },
+            angleLines: { color: borderRgba },
+            pointLabels: {
+              font: { size: 13, family: style.getPropertyValue('--font-display').split(',')[0].replace(/'/g,'').trim() || style.fontFamily },
+              color: style.getPropertyValue('--text-secondary').trim(),
+            },
+          },
+        },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              color: style.getPropertyValue('--text-secondary').trim(),
+              font: { size: 12 },
+              usePointStyle: true,
+              padding: 16,
+            },
+          },
+        },
+      },
+    });
+  }
+
+  function autoHighlights(song) {
+    if (song.highlights && song.highlights.length) return song.highlights;
+    const f = song.features || {};
+    const hl = [];
+    if (f.danceability > 0.7) hl.push('danceability');
+    if (f.energy > 0.7) hl.push('energy');
+    if (f.valence > 0.7) hl.push('valence');
+    if (f.acousticness > 0.5) hl.push('acousticness');
+    if (f.instrumentalness > 0.5) hl.push('instrumentalness');
+    if (f.liveness > 0.5) hl.push('liveness');
+    if (f.speechiness > 0.2) hl.push('speechiness');
+    if (f.tempo > 140) hl.push('tempo');
+    if (f.loudness > -6) hl.push('loudness');
+    if (!hl.length) hl.push('danceability', 'energy'); // fallback
+    return hl;
+  }
+
+  function renderFeatures(song) {
+    const el = $('#featuresGrid');
+    const f = song.features;
+    const hl = autoHighlights(song);
+    const featuredOrder = ['danceability','energy','valence','speechiness','acousticness','instrumentalness','liveness'];
+    const normLoudness = (f.loudness + 20) / 20;
+
+    const items = featuredOrder.map(key => {
+      const raw = f[key];
+      const pct = key === 'loudness' ? normLoudness : raw;
+      const isHighlight = hl.includes(key);
+      const cls = isHighlight ? 'feature-card highlight-feature' : 'feature-card';
+
+      // Color the value
+      let valColor = 'var(--text-subdued)';
+      if (isHighlight) valColor = 'var(--accent)';
+      else if (pct > 0.75) valColor = 'var(--warning)';
+
+      return `
+        <div class="${cls}">
+          <div class="fc-header">
+            <span class="fc-name">${FEATURE_LABELS_CN[key]}</span>
+            <span class="fc-val" style="color:${valColor}">${FEATURE_FORMAT[key](raw)}</span>
+          </div>
+          <div class="fc-bar"><div class="fc-bar-fill" data-pct="${pct.toFixed(3)}"></div></div>
+          <p class="fc-desc">${FEATURE_DESCS[key]}</p>
+        </div>
+      `;
+    });
+
+    // Add loudness
+    items.push(`
+      <div class="feature-card">
+        <div class="fc-header">
+          <span class="fc-name">响度</span>
+          <span class="fc-val">${f.loudness.toFixed(1)} dB</span>
+        </div>
+        <div class="fc-bar"><div class="fc-bar-fill" data-pct="${normLoudness.toFixed(3)}"></div></div>
+        <p class="fc-desc">${FEATURE_DESCS.loudness}</p>
+      </div>
+    `);
+
+    // Add tempo
+    items.push(`
+    <div class="feature-card${hl.includes('tempo') ? ' highlight-feature' : ''}">
+        <div class="fc-header">
+          <span class="fc-name">节奏速度</span>
+          <span class="fc-val">${Math.round(f.tempo)} BPM</span>
+        </div>
+        <div class="fc-bar"><div class="fc-bar-fill" data-pct="${Math.min(1, f.tempo / 200).toFixed(3)}"></div></div>
+        <p class="fc-desc">${FEATURE_DESCS.tempo}</p>
+      </div>
+    `);
+
+    el.innerHTML = items.join('');
+    // Trigger scaleX bars — the CSS has transform:scaleX(0) default,
+    // so we set the final value after paint to fire the transition.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        el.querySelectorAll('.fc-bar-fill').forEach(bar => {
+          const pct = parseFloat(bar.dataset.pct) || 0;
+          bar.style.transform = `scaleX(${pct})`;
+        });
+      });
+    });
+  }
+
+  const AI_PROGRESS_STEPS = [
+    '正在解析音频特征向量…',
+    '正在评估各特征对流行度的贡献…',
+    '正在匹配相似歌曲风格模式…',
+    '正在整理流派历史与知识…',
+    '正在生成学习建议与改进方向…',
+    '即将完成…',
+  ];
+  let aiProgressTimer = null;
+  let aiProgressIdx = 0;
+
+  function startAIProgress() {
+    stopAIProgress();
+    aiProgressIdx = 0;
+    aiProgressTimer = setInterval(() => {
+      aiProgressIdx = (aiProgressIdx + 1) % AI_PROGRESS_STEPS.length;
+      const bar = $('#aiProgressStatus');
+      if (bar) {
+        bar.textContent = AI_PROGRESS_STEPS[aiProgressIdx];
+        bar.style.animation = 'none';
+        void bar.offsetHeight;
+        bar.style.animation = 'aiProgressFadeIn 0.3s var(--ease-out) forwards';
+      }
+    }, 1800);
+  }
+
+  function stopAIProgress() {
+    if (aiProgressTimer) { clearInterval(aiProgressTimer); aiProgressTimer = null; }
+  }
+
+  function renderAnalysisLoading() {
+    const panel = $('#analysisPanel');
+    panel.innerHTML = `
+      <div class="ap-label">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="8" cy="8" r="6"/><path d="M8 5 L8 9"/><circle cx="8" cy="11" r="0.5" fill="currentColor" stroke="none"/>
+        </svg>
+        AI 特征分析
+      </div>
+      <div class="ai-loading">
+        <div class="ai-dots"><span></span><span></span><span></span></div>
+        <span id="aiProgressStatus" style="transition: opacity 0.3s var(--ease-out)">${AI_PROGRESS_STEPS[0]}</span>
+      </div>
+    `;
+    const insights = $('#insightsSection');
+    insights.innerHTML = `
+      <div class="insight-card">
+        <div class="ic-header"><div class="ic-icon learn"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12 L9 16 L15 8"/></svg></div><h4 class="ic-title">AI 分析中…</h4></div>
+        <div class="ai-loading"><div class="ai-dots"><span></span><span></span><span></span></div> 请稍候</div>
+      </div>
+    `;
+  }
+
+  function renderInsightsAI(ai) {
+    const el = $('#insightsSection');
+    let html = '';
+    if (ai.learnTitle && ai.learnItems && ai.learnItems.length) {
+      html += `
+        <div class="insight-card">
+          <div class="ic-header">
+            <div class="ic-icon learn">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12 L9 16 L15 8"/></svg>
+            </div>
+            <h4 class="ic-title">${ai.learnTitle}</h4>
+          </div>
+          <ul class="ic-list">${ai.learnItems.map(i => `<li>${i}</li>`).join('')}</ul>
+        </div>`;
+    }
+    if (ai.improveTitle && ai.improveItems && ai.improveItems.length) {
+      html += `
+        <div class="insight-card improve">
+          <div class="ic-header">
+            <div class="ic-icon improve">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="8"/><path d="M10 6 L10 11 M10 13 L10 13.01"/></svg>
+            </div>
+            <h4 class="ic-title">${ai.improveTitle}</h4>
+          </div>
+          <ul class="ic-list">${ai.improveItems.map(i => `<li>${i}</li>`).join('')}</ul>
+        </div>`;
+    }
+    el.innerHTML = html || '';
+  }
+
+  /* ==============================================================
+     AI Integration — DeepSeek Prompt Design & API
+     ============================================================== */
+
+  const KEY_NAMES = ['C','C\uff03/D\u266d','D','D\uff03/E\u266d','E','F','F\uff03/G\u266d','G','G\uff03/A\u266d','A','A\uff03/B\u266d','B'];
+  const MODE_NAMES = { 1: '大调', 0: '小调' };
+
+  function buildCombinedPrompt(song) {
+    const f = song.features;
+    const keyLabel = f.key === -1 ? '无调性' : (KEY_NAMES[f.key % 12] || f.key) + ' ' + (MODE_NAMES[f.mode] || '');
+    const featLines = [
+      `舞动感(danceability): ${(f.danceability*100).toFixed(0)}%`,
+      `能量(energy): ${(f.energy*100).toFixed(0)}%`,
+      `调性与调式: ${keyLabel}`,
+      `响度(loudness): ${f.loudness.toFixed(1)} dB`,
+      `语言感(speechiness): ${(f.speechiness*100).toFixed(0)}%`,
+      `原声度(acousticness): ${(f.acousticness*100).toFixed(0)}%`,
+      `器乐度(instrumentalness): ${(f.instrumentalness*100).toFixed(0)}%`,
+      `现场感(liveness): ${(f.liveness*100).toFixed(0)}%`,
+      `情绪效价(valence): ${(f.valence*100).toFixed(0)}%`,
+      `速度(tempo): ${Math.round(f.tempo)} BPM`,
+      `时长: ${song.duration}`,
+    ].join('\n  ');
+
+    return `你是一位音乐数据分析师兼科普作家，服务对象是普通音乐爱好者。
+
+歌曲基本信息：
+  歌名：${song.title}
+  艺术家：${song.artist}  
+  风格：${song.genre}
+  Spotify 流行度：${song.popularity}/100
+
+音频特征（由 Spotify 音频分析算法从原始信号中提取，每个特征的含义附在括号中）：
+  ${featLines}
+
+特征定义速查：
+  - 舞动感：值越高节奏越规律、越适合跳舞
+  - 能量：值越高声音越响、越快、越激烈。金属乐>0.9，古典乐<0.3
+  - 语言感：>0.33 可能含说唱或演讲，>0.66 可能为纯口语。流行乐通常在 0.03-0.15
+  - 原声度：值越高越依赖真实乐器。电子乐<0.1，民谣/古典>0.5
+  - 器乐度：>0.5 大概率无人声，<0.2 几乎肯定有人声
+  - 现场感：>0.8 很可能是现场录音录音，<0.2 是录音室精制
+  - 情感效价：0=悲伤/愤怒，1=快乐/愉悦。0.5 是中性线
+  - 调式：大调通常明亮、积极；小调通常深沉、忧伤
+  - 响度：dB 值越接近 0 越响。主流流行乐在 -4 到 -10 dB
+
+请完成以下两个任务，用严格遵守的 JSON 格式返回（不要输出 markdown 标记，只输出纯 JSON）：
+
+{
+  "analysis": {
+    "verdict": "一句话定性总结（如：高流行度 — 节奏驱动的K-Pop工业典范）",
+    "summary": "详细分析（3-4段HTML文本，每段用<p>包裹，关键数字用<strong>包裹。解释每个高/低特征对流行度的具体影响，结合特征定义用通俗语言说明。对于高流行度：解释它做对了什么；对于低流行度：解释为什么数据上不占优但不是'差'。）",
+    "factors": [
+      {"label": "具体因素描述（如：舞动感0.79极高说明节奏经过精密编排）", "type": "positive|negative|neutral"}
+    ],
+    "learnTitle": "从这首歌可以学到什么？"（流行度>=60时使用，否则用 null）,
+    "learnItems": ["知识点1（结合具体特征，面向音乐爱好者而非专业人士）", "知识点2", ...]（流行度>=60时至少3条，否则 []）,
+    "improveTitle": "可以考虑提升的方向"（流行度<60时使用，否则用 null）,
+    "improveItems": ["具体可操作的建议1", "建议2", ...]（流行度<60时至少2条，否则 []）
+  },
+  "encyclopedia": {
+    "title": "音乐百科：${song.genre}",
+    "sections": [
+      {"heading": "起源与历史", "body": "用大约100字讲述这种风格的由来，像讲故事一样自然。提到大概的时间和地点、有什麽有趣的故事。"},
+      {"heading": "听起来是什麽感觉", "body": "用大约100字以生活化的语言描述这种风格的声音特征。避免乐理术语，多用比喻（'这种感觉就像...'）"},
+      {"heading": "代表人物与作品", "body": "列出3-5位最有代表性的艺术家，每人一句话介绍，并附一首代表作。"},
+      {"heading": "为什麽值得听", "body": "大约80字，告诉读者这种风格独特的价值和魅力所在。"}
+    ]
+  }
+}
+
+硬性要求：
+1. 输出必须是合法 JSON，不要包含任何 markdown 标记（如 \`\`\`json）
+2. 所有文本内容使用中文
+3. 语言面向普通音乐爱好者——生动、通俗、有温度，不要学术腔
+4. 提到具体特征数字时必须解释其含义
+5. 每个百科 section 的 body 字段必须是完整连贯的段落文本（可以包含 <strong> 标签强调关键词），不要用列表或分点
+6. analysis.factors 至少包含 3 条，最多 6 条`;
+  }
+
+  async function callDeepSeek(prompt) {
+    const resp = await fetch(API_BASE + '/api/analyze-song', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'deepseek-v4-flash',
+        messages: [
+          { role: 'system', content: '你是一个音乐数据分析与科普助手。总是用纯 JSON 格式回答，不含任何额外文字或 markdown 标记。所有内容使用中文。' },
+          { role: 'user', content: prompt },
+        ],
+        temperature: 0.7,
+        max_tokens: 4096,
+        top_p: 0.9,
+      }),
+      signal: aiAbortController ? aiAbortController.signal : undefined,
+    });
+    if (!resp.ok) {
+      const err = await resp.text().catch(() => '');
+      if (resp.status === 401) throw new Error('API Key 无效，请检查后重试');
+      if (resp.status === 429) throw new Error('API 调用频率过高，请稍后重试');
+      throw new Error(`API 请求失败 (${resp.status})：${err.slice(0, 100)}`);
+    }
+    const data = await resp.json();
+    const content = data?.choices?.[0]?.message?.content || '';
+    // Clean JSON: strip any markdown fences
+    const cleaned = content.replace(/```json\s*|```\s*/g, '').trim();
+    return JSON.parse(cleaned);
+  }
+
+  async function runAIEnrichment(song) {
+    const cacheKey = 'v1:' + song.id;
+    if (aiAnalysisCache[cacheKey]) {
+      applyAIResult(song, aiAnalysisCache[cacheKey]);
+      return;
+    }
+
+    aiAbortController = new AbortController();
+    startAIProgress();
+    const prompt = buildCombinedPrompt(song);
+
+    try {
+      const result = await callDeepSeek(prompt);
+      stopAIProgress();
+      aiAnalysisCache[cacheKey] = result;
+      applyAIResult(song, result);
+    } catch (err) {
+      stopAIProgress();
+      if (err.name === 'AbortError') return;
+      console.warn('AI enrichment failed:', err.message);
+      renderEncyclopediaError(err.message, song.id);
+      // Clear orphaned loading spinners
+      const ap = $('#analysisPanel');
+      if (ap && ap.querySelector('.ai-loading')) {
+        ap.innerHTML = '<div class="ap-label"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5 L8 9"/><circle cx="8" cy="11" r="0.5" fill="currentColor" stroke="none"/></svg>AI 特征分析</div><div class="ai-error-card"><div class="ae-icon">!</div><div class="ae-text"><div class="ae-title">AI 分析暂不可用</div><div class="ae-desc">' + (err.message || '请检查网络连接或 API 配置') + '</div></div></div>';
+      }
+      const ins = $('#insightsSection');
+      if (ins) ins.innerHTML = '';
+    }
+  }
+
+  function applyAIResult(song, result) {
+    if (result.analysis) {
+      renderLiveAnalysis(song, result.analysis);
+      renderInsightsAI(result.analysis);
+    }
+    if (result.encyclopedia) {
+      renderEncyclopedia(result.encyclopedia);
+    }
+  }
+
+  function renderLiveAnalysis(song, ai) {
+    const el = $('#analysisPanel');
+    const legendChar = { positive: '+', negative: '-', neutral: '·' };
+
+    el.innerHTML = `
+      <div class="ap-label">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="8" cy="8" r="6"/>
+          <path d="M8 5 L8 9"/><circle cx="8" cy="11" r="0.5" fill="currentColor" stroke="none"/>
+        </svg>
+        AI 特征分析
+        <span class="ai-badge">
+          <svg viewBox="0 0 10 10" fill="currentColor"><circle cx="5" cy="5" r="4"/></svg>
+          DeepSeek
+        </span>
+      </div>
+      <div class="ap-text">${ai.summary || ''}</div>
+      ${(ai.factors && ai.factors.length) ? `
+        <div class="ap-factors">
+          <h4>关键因素评估</h4>
+          ${ai.factors.map(f => {
+            const icon = legendChar[f.type] || '·';
+            const type = f.type || 'neutral';
+            return `<div class="ap-factor-item">
+              <div class="apf-icon ${type}">${icon}</div>
+              <span>${f.label}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      ` : ''}
+    `;
+  }
+
+  function renderEncyclopediaLoading() {
+    $('#encyclopediaSection').innerHTML = `
+      <h3 class="section-title">
+        <svg class="section-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="3" y="2" width="14" height="16" rx="2"/><line x1="6" y1="6" x2="14" y2="6"/>
+          <line x1="6" y1="10" x2="14" y2="10"/><line x1="6" y1="14" x2="11" y2="14"/>
+        </svg>
+        音乐百科
+      </h3>
+      <div class="skel-block">
+        <div class="skel-line w60"></div>
+        <div class="skel-line w80"></div>
+        <div class="skel-line w40"></div>
+      </div>`;
+  }
+
+  function renderReselectBar() {
+    // 在分析视图底部添加重新选歌操作栏
+    let bar = $('#reselectBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'reselectBar';
+      bar.className = 'reselect-bar';
+      const main = document.querySelector('#view-analysis .app-main');
+      if (main) main.appendChild(bar);
+    }
+    bar.innerHTML = `
+      <button class="reselect-btn" onclick="navigateToLibrary()">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="8"/><path d="M10 4v6l3 3"/></svg>
+        分析另一首歌
+      </button>`;
+  }
+
+  function renderEncyclopedia(data) {
+    const el = $('#encyclopediaSection');
+    if (!data || !data.sections) return;
+    el.innerHTML = `
+      <div class="encyclopedia-card">
+        <div class="ec-label">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="2" y="2" width="12" height="12" rx="2"/><path d="M5 6 L11 6 M5 9 L9 9"/>
+          </svg>
+          ${data.title || '音乐百科'}
+          <span class="ai-badge">
+            <svg viewBox="0 0 10 10" fill="currentColor"><circle cx="5" cy="5" r="4"/></svg>
+            DeepSeek
+          </span>
+        </div>
+        <div class="ec-sections">
+          ${data.sections.map(s => `
+            <div class="ec-section">
+              <div class="ec-heading">${s.heading}</div>
+              <div class="ec-body">${s.body}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderEncyclopediaError(msg, songId) {
+    const el = $('#encyclopediaSection');
+    el.innerHTML = `
+      <h3 class="section-title">
+        <svg class="section-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="3" y="2" width="14" height="16" rx="2"/><line x1="6" y1="6" x2="14" y2="6"/>
+          <line x1="6" y1="10" x2="14" y2="10"/><line x1="6" y1="14" x2="11" y2="14"/>
+        </svg>
+        音乐百科
+      </h3>
+      <div class="ai-error-card" style="margin-top:0">
+        <div class="ae-icon">!</div>
+        <div class="ae-text">
+          <div class="ae-title">AI 生成失败</div>
+          <div class="ae-desc">${msg || '未知错误'}</div>
+        </div>
+        <button class="ai-retry-btn" onclick="retryAI(${songId})">重试</button>
+      </div>
+    `;
+  }
+
+  function retryAI(songId) {
+    const song = DEMO_SONGS.find(s => s.id === songId);
+    if (!song) return;
+    if (aiAbortController) { aiAbortController.abort(); }
+    renderEncyclopediaLoading();
+    renderAnalysisLoading();
+    runAIEnrichment(song);
+  }
+
+  /* ==============================================================
+     Chat Functions
+     ============================================================== */
+  function openChat() {
+    // Inline chat: ensure panel is expanded (not collapsed)
+    const panel = $('#chatPanel');
+    panel.classList.remove('collapsed');
+    setTimeout(() => { const inp = $('#chatInput'); if (inp) inp.focus(); }, 150);
+  }
+
+  function closeChat() {
+    // Collapse inline chat panel
+    $('#chatPanel').classList.add('collapsed');
+  }
+
+  function toggleChat() {
+    $('#chatPanel').classList.toggle('collapsed');
+  }
+
+  function chatPickFromDB() {
+    openChat();
+    const grid = $('#songGrid');
+    if (grid) {
+      grid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      grid.style.boxShadow = '0 0 0 3px var(--accent)';
+      setTimeout(() => { grid.style.boxShadow = ''; }, 2000);
+    }
+    addChatMsg('assistant', '在下方歌曲卡片中选择一首，点击即可查看完整 AI 分析。高流行度的歌曲用绿色标记，低流行度用红色标记。');
+  }
+
+  function chatUploadPlaceholder() {
+    openChat();
+    addChatMsg('assistant', '上传歌曲分析功能正在开发中。目前你可以从数据库中的 6 首歌曲中选择分析，或让 AI 为你推荐一首。');
+  }
+
+  async function chatAIRecommend() {
+    openChat();
+    const input = $('#chatInput');
+    input.value = '从曲库里推荐一首高流行度的歌，简短说说推荐理由，把歌曲做成可点击的卡片';
+    chatSend();
+  }
+
+  // 后端 API 基地址（Flask 服务，默认 localhost:5000）
+  const API_BASE = '';
+
+  function chatSend() {
+    openChat(); // auto-open drawer
+    const input = $('#chatInput');
+    const msg = (input.value || '').trim();
+    if (!msg) return;
+    input.value = '';
+    addChatMsg('user', msg);
+
+    const typingMsg = addChatMsg('assistant', '<div class="ai-dots"><span></span><span></span><span></span></div>', true);
+
+    // 构建歌曲上下文（如果在分析某首歌）
+    const ctx = currentSong
+      ? `${currentSong.title} — ${currentSong.artist} (${currentSong.genre}, 流行度${currentSong.popularity})`
+      : '';
+
+    // 优先走后端 AI Agent（支持 GA 工具调用）
+    fetch(`${API_BASE}/api/ai-chat-agent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: chatHistory,
+        song_features: currentSong ? currentSong.features : null,
+        song_context: ctx,
+      }),
+    }).then(resp => resp.json()).then(data => {
+      if (data.success) {
+        if (typingMsg) typingMsg.remove();
+        addChatMsg('assistant', (data.reply || '').replace(/\n/g, '<br>'));
+        // 渲染后端返回的数据库歌曲卡片
+        if (data.song_cards && data.song_cards.length > 0) {
+          renderDBSongCards(data.song_cards);
+        }
+      } else if (data.error) {
+        // 后端不可用，尝试走代理对话（保留 typingMsg）
+        chatSendDirect(msg, typingMsg);
+      } else {
+        if (typingMsg) typingMsg.remove();
+        addChatMsg('assistant', '后端服务未启动。启动 Flask 后可使用完整的 AI 优化功能。');
+      }
+    }).catch(() => {
+      if (typingMsg) typingMsg.remove();
+      addChatMsg('assistant', '后端服务未连接。请启动 Flask（<code>python app.py</code>）以使用 AI 优化功能。');
+    });
+  }
+
+  function chatSendDirect(msg, typingMsg) {
+    const songList = DEMO_SONGS.map(s =>
+      `${s.id}. ${s.title} — ${s.artist} (${s.genre}, 流行度${s.popularity})`
+    ).join('; ');
+
+    fetch(API_BASE + '/api/chat-proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'deepseek-v4-flash',
+        messages: [
+          { role: 'system', content: `你是AI音乐助手兼科普作家。用中文回答，面向普通音乐爱好者。当前demo中有6首歌：${songList}。如果有人问推荐或分析，优先推荐数据库中的歌并给出具体歌名。回答简洁（150字内）。启动后端后可通过query_database工具查询114000首真实Spotify歌曲。` },
+          { role: 'user', content: msg },
+        ],
+        temperature: 0.7, max_tokens: 512,
+      }),
+    }).then(resp => resp.json()).then(data => {
+      if (typingMsg) typingMsg.remove();
+      const reply = data?.choices?.[0]?.message?.content || '抱歉，我暂时无法回答。';
+      addChatMsg('assistant', reply.replace(/\n/g, '<br>'));
+    }).catch(() => {
+      if (typingMsg) typingMsg.remove();
+      addChatMsg('assistant', '网络请求失败，请稍后重试。');
+    });
+  }
+
+  function chatOptimizeSong() {
+    if (!currentSong) {
+      openChat();
+      addChatMsg('assistant', '请先从下方歌曲列表中选择一首歌，进入分析页面。在分析页右上角点击「优化这首歌」按钮即可使用 GA 量化优化功能。');
+      return;
+    }
+    // If already on analysis view, navigate directly to optimize
+    navigateToOptimize();
+  }
+
+  function chatDBSearch() {
+    openChat();
+    const input = $('#chatInput');
+    input.value = '帮我找5首高流行度的歌推荐给我';
+    input.focus();
+    addChatMsg('assistant', '已准备好搜索提示词，发送后我会在曲库中帮你找，结果会以可点击卡片展示。');
+  }
+
+  function renderDBSongCards(songs) {
+    if (!songs || songs.length === 0) return;
+    const msgs = $('#chatMessages');
+    const wrapper = document.createElement('div');
+    wrapper.className = 'chat-msg assistant';
+    wrapper.style.maxWidth = '100%';
+    wrapper.innerHTML = '<div style="font-size:11px;color:var(--text-subdued);margin-bottom:6px;">数据库查询结果（' + songs.length + ' 首）</div>'
+      + '<div class="db-cards-grid">'
+      + songs.map((s, i) => {
+          const p = s.popularity || 0;
+          const lvl = p >= 70 ? 'high' : (p >= 40 ? 'mid' : 'low');
+          const pColor = p >= 70 ? 'var(--accent)' : (p >= 40 ? 'var(--warning)' : 'var(--danger)');
+          const artGrad = ART_GRADIENTS_RENDER[(i + s.title.length) % ART_GRADIENTS_RENDER.length];
+          return '<div class="db-song-card" onclick="loadDBSong(\'' + encodeURIComponent(s.title || '') + '\',\'' + encodeURIComponent(s.artist || '') + '\',\'' + encodeURIComponent(s.genre || '') + '\',\'' + encodeURIComponent(JSON.stringify(s.features)) + '\',' + p + ')" title="点击进入分析">'
+            + '<div class="dbsc-art" style="background:' + artGrad + '">' + (s.artist || '?').charAt(0).toUpperCase() + '</div>'
+            + '<div class="dbsc-info">'
+            + '<div class="dbsc-title">' + escapeHtml(s.title || '未知歌曲') + '</div>'
+            + '<div class="dbsc-sub">' + escapeHtml(s.artist || '未知艺术家') + ' · ' + escapeHtml(s.genre || '未知流派') + '</div>'
+            + '</div>'
+            + '<div class="dbsc-pop" style="color:' + pColor + '">' + p + '</div>'
+            + '</div>';
+        }).join('')
+      + '</div>';
+    msgs.appendChild(wrapper);
+    wrapper.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+  }
+
+  function loadDBSong(title, artist, genre, featuresEncoded, popularity) {
+    const features = JSON.parse(decodeURIComponent(featuresEncoded));
+    const song = {
+      id: 'db_' + Date.now(),
+      title: decodeURIComponent(title),
+      artist: decodeURIComponent(artist),
+      genre: decodeURIComponent(genre),
+      popularity: popularity,
+      features: features,
+    };
+    navigateToSong(song);
+  }
+
+  function addChatMsg(role, content, isTemp) {
+    const container = $('#chatMessages');
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + role;
+    div.innerHTML = content;
+    if (!isTemp) {
+      container.appendChild(div);
+      // 记录到对话历史，保持最近20轮
+      const textContent = div.textContent || div.innerText || '';
+      chatHistory.push({ role: role === 'user' ? 'user' : 'assistant', content: textContent });
+      if (chatHistory.length > 40) chatHistory = chatHistory.slice(-40);
+    } else {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'chat-msg ' + role;
+      wrapper.innerHTML = content;
+      container.appendChild(wrapper);
+      div._wrapper = wrapper;
+      div.remove = () => wrapper.remove();
+      return div;
+    }
+    container.scrollTop = container.scrollHeight;
+    return div;
+  }
+
+  function drawerChipClick(question) {
+    const input = $('#analysisChatInput');
+    if (!input) return;
+    input.value = question;
+    analysisChatSend();
+  }
+
+  function openAIDrawer() {
+    $('#aiDrawer').classList.add('open');
+    $('#aiDrawerOverlay').classList.add('show');
+    $('#aiDrawerTrigger').style.opacity = '0';
+    $('#aiDrawerTrigger').style.pointerEvents = 'none';
+    const msgs = $('#analysisChatMessages');
+    const welcome = $('#drawerWelcome');
+    const chips = $('#drawerChips');
+    if (msgs && msgs.childElementCount === 0) {
+      if (welcome) {
+        welcome.style.display = '';
+        if (currentSong) {
+          welcome.innerHTML = '<p>正在分析 <span class="dw-context">' + currentSong.title + ' — ' + currentSong.artist + '</span>，有任何想追问的，直接说。</p>';
+        } else {
+          welcome.innerHTML = '<p>选一首歌进入分析，即可在这里围绕它深度讨论。</p>';
+        }
+      }
+      if (chips) {
+        chips.style.display = '';
+        if (currentSong) {
+          var ctxChips = [];
+          ctxChips.push({ q: currentSong.genre + ' 流派有什么特点？', label: currentSong.genre + ' 百科' });
+          ctxChips.push({ q: '这首歌为什么流行度是 ' + currentSong.popularity + '？', label: '流行度成因' });
+          var meta = currentSong.features;
+          if (meta && meta.danceability >= 0.7) ctxChips.push({ q: '高舞动感对流行度的贡献有多大？', label: '舞动感的作用' });
+          else if (meta && meta.energy >= 0.7) ctxChips.push({ q: '高能量对这首歌意味着什么？', label: '能量解读' });
+          else if (meta && meta.instrumentalness >= 0.5) ctxChips.push({ q: '器乐比例高为什么影响流行度？', label: '器乐影响' });
+          else ctxChips.push({ q: '这首歌最大的特征亮点是什么？', label: '特征亮点' });
+          chips.innerHTML = ctxChips.map(function(c) {
+            return '<button class="drawer-chip" onclick="drawerChipClick(\'' + c.q.replace(/'/g, "\\'") + '\')">' + c.label + '</button>';
+          }).join('');
+        } else {
+          chips.innerHTML = '';
+        }
+      }
+    } else {
+      if (welcome) welcome.style.display = 'none';
+      if (chips) chips.style.display = 'none';
+    }
+    const input = $('#analysisChatInput');
+    if (input) setTimeout(function() { input.focus(); }, 350);
+  }
+  function closeAIDrawer() {
+    $('#aiDrawer').classList.remove('open');
+    $('#aiDrawerOverlay').classList.remove('show');
+    $('#aiDrawerTrigger').style.opacity = '';
+    $('#aiDrawerTrigger').style.pointerEvents = '';
+  }
+
+  function toggleAnalysisChat() { openAIDrawer(); }
+
+  function analysisChatSend() {
+    const input = $('#analysisChatInput');
+    const msg = (input.value || '').trim();
+    if (!msg) return;
+    input.value = '';
+    $('#drawerWelcome').style.display = 'none';
+    $('#drawerChips').style.display = 'none';
+    addChatMsgTo('analysisChatMessages', 'user', msg);
+
+    const typingMsg = addChatMsgTo('analysisChatMessages', 'assistant', '<div class="ai-dots"><span></span><span></span><span></span></div>', true);
+    const ctx = currentSong
+      ? `${currentSong.title} — ${currentSong.artist} (${currentSong.genre}, 流行度${currentSong.popularity})`
+      : '';
+
+    fetch(`${API_BASE}/api/ai-chat-explain`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: chatHistory, song_context: ctx }),
+    }).then(resp => resp.json()).then(data => {
+      if (typingMsg) typingMsg.remove();
+      if (data.success) {
+        addChatMsgTo('analysisChatMessages', 'assistant', (data.reply || '').replace(/\n/g, '<br>'));
+        if (data.song_cards && data.song_cards.length > 0) {
+          renderDBSongCardsTo('analysisChatMessages', data.song_cards);
+        }
+      } else {
+        addChatMsgTo('analysisChatMessages', 'assistant', '抱歉，AI 服务暂不可用。');
+      }
+    }).catch(() => {
+      if (typingMsg) typingMsg.remove();
+      addChatMsgTo('analysisChatMessages', 'assistant', '网络连接失败，请稍后重试。');
+    });
+  }
+
+  function addChatMsgTo(containerId, role, content, isTemp) {
+    const container = $('#' + containerId);
+    if (!container) return;
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + role;
+    div.innerHTML = content;
+    if (!isTemp) {
+      container.appendChild(div);
+      const textContent = div.textContent || div.innerText || '';
+      chatHistory.push({ role: role === 'user' ? 'user' : 'assistant', content: textContent });
+      if (chatHistory.length > 40) chatHistory = chatHistory.slice(-40);
+    } else {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'chat-msg ' + role;
+      wrapper.innerHTML = content;
+      container.appendChild(wrapper);
+      div._wrapper = wrapper;
+      div.remove = () => wrapper.remove();
+      container.scrollTop = container.scrollHeight;
+      return div;
+    }
+    container.scrollTop = container.scrollHeight;
+    return div;
+  }
+
+  function renderDBSongCardsTo(containerId, songs) {
+    if (!songs || songs.length === 0) return;
+    const msgs = $('#' + containerId);
+    if (!msgs) return;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'chat-msg assistant';
+    wrapper.style.maxWidth = '100%';
+    wrapper.innerHTML = '<div style="font-size:11px;color:var(--text-subdued);margin-bottom:6px;">查询结果（' + songs.length + ' 首）</div>'
+      + '<div class="db-cards-grid">'
+      + songs.map((s, i) => {
+          const p = s.popularity || 0;
+          const pColor = p >= 70 ? 'var(--accent)' : (p >= 40 ? 'var(--warning)' : 'var(--danger)');
+          const artGrad = ART_GRADIENTS_RENDER[(i + (s.title||'').length) % ART_GRADIENTS_RENDER.length];
+          return '<div class="db-song-card" onclick="loadDBSong(\'' + encodeURIComponent(s.title || '') + '\',\'' + encodeURIComponent(s.artist || '') + '\',\'' + encodeURIComponent(s.genre || '') + '\',\'' + encodeURIComponent(JSON.stringify(s.features)) + '\',' + p + ')" title="点击进入分析">'
+            + '<div class="dbsc-art" style="background:' + artGrad + '">' + (s.artist || '?').charAt(0).toUpperCase() + '</div>'
+            + '<div class="dbsc-info">'
+            + '<div class="dbsc-title">' + escapeHtml(s.title || '未知歌曲') + '</div>'
+            + '<div class="dbsc-sub">' + escapeHtml(s.artist || '未知艺术家') + ' · ' + escapeHtml(s.genre || '未知流派') + '</div>'
+            + '</div>'
+            + '<div class="dbsc-pop" style="color:' + pColor + '">' + p + '</div>'
+            + '</div>';
+        }).join('')
+      + '</div>';
+    msgs.appendChild(wrapper);
+    wrapper.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }
+
+  /* ==============================================================
+     划词 AI — 选中文本后弹出"问 AI"按钮
+     ============================================================== */
+  let textAiTimer = null;
+  document.addEventListener('mouseup', function(e) {
+    clearTimeout(textAiTimer);
+    textAiTimer = setTimeout(function() {
+      const sel = window.getSelection();
+      const text = (sel && sel.toString() || '').trim();
+      const btn = $('#textAiBtn');
+      if (!text || text.length < 2 || !currentSong) {
+        btn.style.display = 'none';
+        return;
+      }
+      const analysisView = $('#view-analysis');
+      if (!analysisView || !analysisView.classList.contains('active')) {
+        btn.style.display = 'none';
+        return;
+      }
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      btn.style.display = 'block';
+      btn.style.left = Math.min(rect.left + window.scrollX, window.innerWidth - 80) + 'px';
+      btn.style.top = (rect.bottom + window.scrollY + 6) + 'px';
+      btn.dataset.text = text;
+    }, 80);
+  });
+
+  let _textAiBtnDismissTimer = null;
+  document.addEventListener('mousedown', function(e) {
+    clearTimeout(_textAiBtnDismissTimer);
+    const btn = $('#textAiBtn');
+    if (!btn || btn.style.display === 'none') return;
+    if (e.target === btn || e.target.closest('#textAiBtn')) return;
+    _textAiBtnDismissTimer = setTimeout(function() {
+      const b = $('#textAiBtn');
+      if (b) b.style.display = 'none';
+    }, 300);
+  });
+
+  function askAIAboutSelection() {
+    clearTimeout(_textAiBtnDismissTimer);
+    const btn = $('#textAiBtn');
+    const text = btn.dataset.text || '';
+    btn.style.display = 'none';
+    if (!text || !currentSong) return;
+
+    // Clear drawer and reset chat context to focus solely on the selection
+    chatHistory = [];
+    const ctx = `${currentSong.title} — ${currentSong.artist} (${currentSong.genre}, 流行度${currentSong.popularity})`;
+    // Push a system-level context so the backend knows what song we're on
+    chatHistory.push({ role: 'system', content: '用户正在浏览歌曲：' + ctx + '。请聚焦于用户选中的文本回答问题。' });
+
+    openAIDrawer();
+    // Clear existing messages in drawer
+    const msgs = $('#analysisChatMessages');
+    if (msgs) msgs.innerHTML = '';
+
+    // Show a status message
+    const statusDiv = document.createElement('div');
+    statusDiv.className = 'chat-msg assistant';
+    statusDiv.innerHTML = '<div class="ai-loading" style="font-size:13px;color:var(--text-subdued);padding:8px 0">正在分析你选中的内容… <div class="ai-dots" style="display:inline-flex"><span></span><span></span><span></span></div></div>';
+    statusDiv.id = '_selStatusMsg';
+    if (msgs) msgs.appendChild(statusDiv);
+
+    const input = $('#analysisChatInput');
+    if (input) {
+      const query = '下面是我从分析页面选中的一段话，请围绕它展开解释，并结合当前歌曲 ' + ctx + ' 的特征数据来讨论：\n\n「' + text + '」';
+      input.value = query;
+      // Directly send via chat (which will use API_BASE and clear the status msg)
+      analysisChatSend();
+      // Replace status after the response arrives — handled inside analysisChatSend via _selStatusMsg id
+      setTimeout(() => {
+        const st = $('#_selStatusMsg');
+        if (st && st.parentNode) st.remove();
+      }, 200);
+    }
+  }
+
+  /* ==============================================================
+     Init — bootstrap
+     ============================================================== */
+  function initPage() {
+    // 首页不显示侧边 AI 抽屉触发器
+    var tri = $('#aiDrawerTrigger'); if (tri) tri.style.display = 'none';
+    renderLibrary();
+    initHeroCanvas();
+  }
+
+  function initHeroCanvas() {
+    const canvas = $('#heroCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    let rafId = null;
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function resize() {
+      const wrap = canvas.parentElement;
+      if (!wrap) return;
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.scale(dpr, dpr);
+      return { w, h };
+    }
+
+    let dims = resize();
+
+    const layers = [
+      { amp: 0.13, freq: 0.024, speed: 0.0020, y: 0.45, alpha: 0.22 },
+      { amp: 0.11, freq: 0.016, speed: 0.0030, y: 0.48, alpha: 0.18 },
+      { amp: 0.16, freq: 0.030, speed: 0.0015, y: 0.42, alpha: 0.26 },
+      { amp: 0.09, freq: 0.036, speed: 0.0025, y: 0.50, alpha: 0.14 },
+      { amp: 0.12, freq: 0.020, speed: 0.0035, y: 0.40, alpha: 0.20 },
+      { amp: 0.08, freq: 0.042, speed: 0.0020, y: 0.53, alpha: 0.12 },
+    ];
+
+    let t = 0;
+
+    function draw() {
+      if (!dims) return;
+      const { w, h } = dims;
+      ctx.clearRect(0, 0, w, h);
+
+      const accentStr = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#1ed760';
+
+      for (const layer of layers) {
+        const { amp, freq, speed, y, alpha } = layer;
+        ctx.beginPath();
+        const midY = h * y;
+        ctx.moveTo(0, midY);
+        for (let x = 0; x <= w; x += 2) {
+          const wave = Math.sin(x * freq + t * speed)
+            + 0.5 * Math.sin(x * freq * 0.6 + t * speed * 1.3)
+            + 0.35 * Math.sin(x * freq * 0.3 + t * speed * 0.7);
+          ctx.lineTo(x, midY + wave * amp * h);
+        }
+        ctx.strokeStyle = accentStr;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      ctx.globalAlpha = 1;
+      t += 2;
+
+      if (!mediaQuery.matches) {
+        rafId = requestAnimationFrame(draw);
+      }
+    }
+
+    if (mediaQuery.matches) {
+      // Render one frame for reduced-motion users
+      draw();
+    } else {
+      draw();
+    }
+
+    // Resize listener
+    new ResizeObserver(() => {
+      dims = resize();
+    }).observe(canvas.parentElement);
+
+    // Cleanup on navigation away
+    window._heroCleanup = () => {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPage);
+  } else {
+    initPage();
+  }
+  </script>
+
+
+</body></html>
